@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.hedraup/hedraup",
+  "title": "Hedra Up",
+  "description": "Schedule 1:1 TikTok & YouTube videos, manage Unified Inbox, and approve AI customer-care drafts.",
+  "websiteUrl": "https://hedraup.com",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.hedraup.com/v1/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer API key starting with hu_live_ (from https://hedraup.com/en/app/settings/developers)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "name": "@hedralab/mcp-server",
+  "version": "1.0.0",
+  "description": "Official Model Context Protocol (MCP) server for Hedra Up (hedraup.com): schedule 1:1 original videos to TikTok & YouTube, triage Unified Omnichannel Inbox, moderate comments, and approve AI customer-care drafts.",
+  "license": "MIT",
+  "type": "module",
+  "mcpName": "io.github.hedralab/hedraup",
+  "author": "Hedra Up (https://hedraup.com)",
+  "homepage": "https://hedraup.com/en/docs/tich-hop-api",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hedralab/hedraup-mcp.git"
+  },
+  "bugs": {
+    "url": "https://hedraup.com/en/contact"
+  },
+  "bin": {
+    "hedraup-mcp": "./bin/hedraup-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/server.mjs",
+    "./client": "./src/client.mjs",
+    "./tools": "./src/tools.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "SKILL.md",
+    "server.json",
+    "smithery.yaml",
+    "glama.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node ./bin/hedraup-mcp.mjs",
+    "test": "node --test ./tests/*.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "hedra-up",
+    "hedraup",
+    "social-media-scheduler",
+    "tiktok-api",
+    "youtube-api",
+    "whatsapp-business",
+    "omnichannel-inbox",
+    "ai-customer-care",
+    "claude-desktop",
+    "cursor",
+    "antigravity"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

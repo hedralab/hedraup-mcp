@@ -1,0 +1,23 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - hedraupApiKey
+    properties:
+      hedraupApiKey:
+        type: string
+        description: Hedra Up Customer API Key starting with hu_live_ (create at https://hedraup.com/en/app/settings/developers)
+      hedraupApiBaseUrl:
+        type: string
+        default: https://api.hedraup.com/v1
+        description: Optional Hedra Up REST API v1 base URL
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['./bin/hedraup-mcp.mjs'],
+      env: {
+        HEDRAUP_API_KEY: config.hedraupApiKey,
+        ...(config.hedraupApiBaseUrl ? { HEDRAUP_API_BASE_URL: config.hedraupApiBaseUrl } : {})
+      }
+    })

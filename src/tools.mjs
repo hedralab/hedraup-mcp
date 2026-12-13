@@ -1,0 +1,519 @@
+// Danh mục 18 MCP Tools ánh xạ 1:1 với Hedra Up Public REST API v1 (https://api.hedraup.com/v1/openapi.json).
+
+export const MCP_TOOLS = [
+  {
+    name: 'hedraup_list_channels',
+    description:
+      'List all social and messaging channels connected to the Hedra Up account (TikTok, YouTube, Facebook Page, Instagram, Threads, WhatsApp Business, Zalo OA, Shopee, Google Business) with their UUIDs and connection status.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_upload_local_media',
+    description:
+      'Upload a local video or image file (1:1 byte-for-byte original quality, up to 2 GB via automatic single or multipart R2 upload) and return `media_item` ready to pass into `hedraup_create_post`. Requires scope `media:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file_path: {
+          type: 'string',
+          description: 'Absolute or relative local filesystem path to the image or video file.',
+        },
+        mime_type: {
+          type: 'string',
+          description: 'Optional MIME type override (e.g. video/mp4, image/jpeg). Auto-detected from extension if omitted.',
+        },
+      },
+      required: ['file_path'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_create_post',
+    description:
+      'Create a draft, schedule a post for a future ISO-8601 timestamp, or publish immediately (`publish_now`) across one or more connected social channels. Supports local uploaded R2 media, Cloudflare R2 URLs, or Google Drive `drive_file_id`. Requires scope `posts:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        target_channel_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          description: 'UUIDs of connected channels from `hedraup_list_channels`.',
+        },
+        body: {
+          type: 'string',
+          description: 'Post caption / text (up to 10,000 characters). For YouTube & Zalo OA, line 1 acts as the default title.',
+        },
+        mode: {
+          type: 'string',
+          enum: ['draft', 'schedule', 'publish_now'],
+          description: 'draft (no scheduled_at), schedule (requires scheduled_at), or publish_now (immediate dispatch).',
+        },
+        scheduled_at: {
+          type: 'string',
+          description: 'ISO-8601 timestamp when mode="schedule" (e.g. "2026-12-10T09:00:00+07:00").',
+        },
+        timezone: {
+          type: 'string',
+          description: 'Optional IANA timezone (e.g. "Asia/Ho_Chi_Minh").',
+        },
+        media: {
+          type: 'array',
+          description: 'Array of media attachments (from `hedraup_upload_local_media.media_item` or `{ type: "video", drive_file_id: "..." }`).',
+          items: {
+            type: 'object',
+            properties: {
+              type: { type: 'string', description: '"video" or "image" (or MIME type)' },
+              url: { type: 'string' },
+              path: { type: 'string' },
+              drive_file_id: { type: 'string' },
+              name: { type: 'string' },
+              size: { type: 'integer' },
+            },
+            required: ['type'],
+          },
+        },
+        targets: {
+          type: 'array',
+          description: 'Per-channel platform options (required when publishing/scheduling to TikTok: mode, title, privacy_level, allow_comment, allow_duet, allow_stitch, commercial, is_aigc, consent_at, consent_text_version="2026-10-11").',
+          items: {
+            type: 'object',
+            properties: {
+              channel_id: { type: 'string' },
+              options: { type: 'object' },
+            },
+            required: ['channel_id'],
+          },
+        },
+        external_id: {
+          type: 'string',
+          description: 'Optional caller-defined unique external ID to prevent duplicate posts.',
+        },
+        validate_only: {
+          type: 'boolean',
+          description: 'Set true to validate rules and TikTok creator options without creating the post.',
+        },
+        idempotency_key: {
+          type: 'string',
+          description: 'Optional 8-255 char Idempotency-Key (auto-generated if omitted).',
+        },
+      },
+      required: ['target_channel_ids'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_list_posts',
+    description:
+      'List posts in Hedra Up filtered by status (`draft`, `scheduled`, `publishing`, `published`, `failed`, `cancelled`), channel, external_id, or date range.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', description: 'Filter by post status (e.g. scheduled, published, failed).' },
+        channel_id: { type: 'string', description: 'Filter by channel UUID.' },
+        external_id: { type: 'string', description: 'Filter by external_id.' },
+        scheduled_from: { type: 'string', description: 'ISO-8601 start filter.' },
+        scheduled_to: { type: 'string', description: 'ISO-8601 end filter.' },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+        cursor: { type: 'string' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_get_post',
+    description: 'Get full details of a post by UUID, including per-channel delivery status, published permalink, or platform error code.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: { type: 'string', description: 'Post UUID.' },
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_update_post',
+    description: 'Reschedule a pending post (>10 mins before publish), update its caption/metadata, or pause/unpause it (`scheduled_paused`).',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: { type: 'string', description: 'Post UUID.' },
+        scheduled_at: { type: 'string', description: 'New ISO-8601 publish timestamp.' },
+        body: { type: 'string', description: 'Updated post caption.' },
+        scheduled_paused: { type: 'boolean', description: 'Pause or resume scheduled execution.' },
+        metadata: { type: 'object' },
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_cancel_post',
+    description: 'Cancel a scheduled post or delete a draft post by UUID.',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: { type: 'string', description: 'Post UUID to cancel.' },
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_list_inbox_conversations',
+    description:
+      'List customer conversations from Hedra Up Unified Inbox (Facebook Messenger, Instagram Direct, WhatsApp Business). Filter by `needs_human: true` to triage threads waiting for staff.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['open', 'resolved'] },
+        needs_human: { type: 'boolean', description: 'Set true to only return conversations needing human attention.' },
+        channel_id: { type: 'string', description: 'Filter by channel UUID.' },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+        cursor: { type: 'string' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_get_inbox_messages',
+    description: 'Read conversation metadata and chronological messages (oldest to newest) for an Inbox conversation UUID.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        conversation_id: { type: 'string', description: 'Inbox conversation UUID.' },
+        limit: { type: 'integer', minimum: 1, maximum: 200 },
+        mark_read: { type: 'boolean', description: 'Set true to mark the thread as read.' },
+      },
+      required: ['conversation_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_send_inbox_reply',
+    description:
+      'Send a reply message to a customer in Unified Inbox (within platform 24h messaging window). Automatically activates human takeover so AI pauses on that thread. Requires scope `inbox:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        conversation_id: { type: 'string', description: 'Inbox conversation UUID.' },
+        text: { type: 'string', description: 'Message text (1..2000 characters).' },
+        idempotency_key: { type: 'string' },
+      },
+      required: ['conversation_id', 'text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_update_inbox_conversation',
+    description: 'Mark an Inbox conversation as `resolved` or `open`, or mark it as read.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        conversation_id: { type: 'string', description: 'Inbox conversation UUID.' },
+        status: { type: 'string', enum: ['open', 'resolved'] },
+        read: { type: 'boolean', description: 'Pass true to mark unread messages as read.' },
+      },
+      required: ['conversation_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_list_post_comments',
+    description: 'List recent comments on a published post target (`target_id` from `hedraup_get_post`). Requires scope `comments:read`.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        target_id: { type: 'string', description: 'Published post_target UUID.' },
+      },
+      required: ['target_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_reply_post_comment',
+    description: 'Post a top-level comment or reply to a customer comment (`reply_to`) on a published post target. Requires scope `comments:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        target_id: { type: 'string', description: 'Published post_target UUID.' },
+        text: { type: 'string', description: 'Comment reply text.' },
+        reply_to: { type: 'string', description: 'Optional platform comment ID to reply to.' },
+        idempotency_key: { type: 'string' },
+      },
+      required: ['target_id', 'text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_moderate_comment',
+    description: 'Hide, unhide, or permanently delete a comment on a Facebook Page or Instagram post target. Requires scope `comments:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        target_id: { type: 'string', description: 'Published post_target UUID.' },
+        comment_id: { type: 'string', description: 'Platform comment ID.' },
+        action: { type: 'string', enum: ['hide', 'unhide', 'delete'], description: 'Moderation action to perform.' },
+      },
+      required: ['target_id', 'comment_id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_list_ai_drafts',
+    description: 'List AI customer-care draft replies waiting for human approval across channels.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'Optional channel UUID filter.' },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_approve_ai_draft',
+    description: 'Approve and send a queued AI draft reply to the customer (as-is, or with edited `text`). Each draft can only be sent once.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        draft_id: { type: 'string', description: 'Draft log UUID from `hedraup_list_ai_drafts`.' },
+        text: { type: 'string', description: 'Optional edited reply text (if omitted, sends the saved AI draft verbatim).' },
+      },
+      required: ['draft_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_ai_products',
+    description:
+      'List, bulk-import, toggle stock status, or delete products in a channel’s grounded AI Assistant catalog (up to 500 items per import).',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['list', 'import', 'set_stock', 'delete'],
+          description: 'Catalog operation to run.',
+        },
+        channel_id: {
+          type: 'string',
+          description: 'Channel UUID (required for `list` and `import`).',
+        },
+        products: {
+          type: 'array',
+          description: 'Products array for `import` (`{ name, price_text?, variants?, specs?, sku?, in_stock? }`).',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              sku: { type: 'string' },
+              variants: { type: 'string' },
+              price_text: { type: 'string' },
+              specs: { type: 'string' },
+              in_stock: { type: 'boolean' },
+            },
+            required: ['name'],
+          },
+        },
+        replace_all: {
+          type: 'boolean',
+          description: 'For `import`: if true, replaces the existing catalog for that channel.',
+        },
+        product_id: {
+          type: 'string',
+          description: 'Product UUID (required for `set_stock` and `delete`).',
+        },
+        in_stock: {
+          type: 'boolean',
+          description: 'Stock boolean (required for `set_stock`).',
+        },
+      },
+      required: ['action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_test_ai_reply',
+    description:
+      'Dry-run simulate how a channel’s AI Assistant replies to a customer DM (`chat`) or post comment (`comment` — testing two-stage public reply + Private Reply DM) without sending anything to real customers.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'Channel UUID.' },
+        message: { type: 'string', description: 'Simulated customer comment or message text.' },
+        type: { type: 'string', enum: ['chat', 'comment'], description: 'Simulate DM ("chat") or post comment ("comment").' },
+        sender_name: { type: 'string', description: 'Optional customer display name (interpolates {{name}} in comment Private Reply).' },
+        history: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              role: { type: 'string', enum: ['user', 'assistant'] },
+              content: { type: 'string' },
+            },
+            required: ['role', 'content'],
+          },
+        },
+      },
+      required: ['channel_id', 'message'],
+      additionalProperties: false,
+    },
+  },
+];
+
+/**
+ * Thực thi 1 MCP tool bằng client Hedra Up v1.
+ * @param {string} name
+ * @param {Record<string, any>} args
+ * @param {ReturnType<import('./client.mjs').createHedraUpClient>} client
+ */
+export async function executeMcpTool(name, args = {}, client) {
+  switch (name) {
+    case 'hedraup_list_channels':
+      return client.request('GET', '/channels');
+
+    case 'hedraup_upload_local_media':
+      return client.uploadLocalMedia({ file_path: args.file_path, mime_type: args.mime_type });
+
+    case 'hedraup_create_post': {
+      const { validate_only, idempotency_key, ...body } = args;
+      return client.request('POST', '/posts', {
+        query: validate_only ? { validate_only: 'true' } : undefined,
+        idempotencyKey: idempotency_key,
+        body,
+      });
+    }
+
+    case 'hedraup_list_posts':
+      return client.request('GET', '/posts', { query: args });
+
+    case 'hedraup_get_post':
+      return client.request('GET', `/posts/${encodeURIComponent(args.post_id)}`);
+
+    case 'hedraup_update_post': {
+      const { post_id, ...body } = args;
+      return client.request('PATCH', `/posts/${encodeURIComponent(post_id)}`, { body });
+    }
+
+    case 'hedraup_cancel_post':
+      return client.request('POST', `/posts/${encodeURIComponent(args.post_id)}/cancel`);
+
+    case 'hedraup_list_inbox_conversations':
+      return client.request('GET', '/inbox/conversations', {
+        query: {
+          ...args,
+          needs_human: args.needs_human === undefined ? undefined : String(Boolean(args.needs_human)),
+        },
+      });
+
+    case 'hedraup_get_inbox_messages': {
+      const [conversation, messages] = await Promise.all([
+        client.request('GET', `/inbox/conversations/${encodeURIComponent(args.conversation_id)}`),
+        client.request('GET', `/inbox/conversations/${encodeURIComponent(args.conversation_id)}/messages`, {
+          query: {
+            limit: args.limit,
+            mark_read: args.mark_read === undefined ? undefined : String(Boolean(args.mark_read)),
+          },
+        }),
+      ]);
+      return { conversation, messages };
+    }
+
+    case 'hedraup_send_inbox_reply':
+      return client.request('POST', `/inbox/conversations/${encodeURIComponent(args.conversation_id)}/messages`, {
+        idempotencyKey: args.idempotency_key,
+        body: { text: args.text },
+      });
+
+    case 'hedraup_update_inbox_conversation': {
+      const { conversation_id, ...body } = args;
+      return client.request('PATCH', `/inbox/conversations/${encodeURIComponent(conversation_id)}`, { body });
+    }
+
+    case 'hedraup_list_post_comments':
+      return client.request('GET', `/post-targets/${encodeURIComponent(args.target_id)}/comments`);
+
+    case 'hedraup_reply_post_comment': {
+      const { target_id, idempotency_key, ...body } = args;
+      return client.request('POST', `/post-targets/${encodeURIComponent(target_id)}/comments`, {
+        idempotencyKey: idempotency_key,
+        body,
+      });
+    }
+
+    case 'hedraup_moderate_comment': {
+      const base = `/post-targets/${encodeURIComponent(args.target_id)}/comments/${encodeURIComponent(args.comment_id)}`;
+      if (args.action === 'delete') return client.request('DELETE', base);
+      return client.request('PATCH', base, { body: { hidden: args.action === 'hide' } });
+    }
+
+    case 'hedraup_list_ai_drafts':
+      return client.request('GET', '/ai/drafts', { query: args });
+
+    case 'hedraup_approve_ai_draft':
+      return client.request('POST', `/ai/drafts/${encodeURIComponent(args.draft_id)}/send`, {
+        body: args.text ? { text: args.text } : {},
+      });
+
+    case 'hedraup_manage_ai_products': {
+      if (args.action === 'list') {
+        if (!args.channel_id) throw new Error('channel_id is required when action="list"');
+        return client.request('GET', `/channels/${encodeURIComponent(args.channel_id)}/ai/products`);
+      }
+      if (args.action === 'import') {
+        if (!args.channel_id) throw new Error('channel_id is required when action="import"');
+        if (!Array.isArray(args.products) || args.products.length === 0) {
+          throw new Error('products (non-empty array) is required when action="import"');
+        }
+        return client.request('POST', `/channels/${encodeURIComponent(args.channel_id)}/ai/products`, {
+          body: { products: args.products, replace_all: Boolean(args.replace_all) },
+        });
+      }
+      if (args.action === 'set_stock') {
+        if (!args.product_id || typeof args.in_stock !== 'boolean') {
+          throw new Error('product_id and boolean in_stock are required when action="set_stock"');
+        }
+        return client.request('PATCH', `/ai/products/${encodeURIComponent(args.product_id)}`, {
+          body: { in_stock: args.in_stock },
+        });
+      }
+      if (args.action === 'delete') {
+        if (!args.product_id) throw new Error('product_id is required when action="delete"');
+        return client.request('DELETE', `/ai/products/${encodeURIComponent(args.product_id)}`);
+      }
+      throw new Error(`Unsupported action: ${args.action}`);
+    }
+
+    case 'hedraup_test_ai_reply': {
+      const { channel_id, ...body } = args;
+      return client.request('POST', `/channels/${encodeURIComponent(channel_id)}/ai/test`, { body });
+    }
+
+    default:
+      throw new Error(`Unknown tool: ${name}`);
+  }
+}
