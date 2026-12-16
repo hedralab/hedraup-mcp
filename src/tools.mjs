@@ -82,7 +82,7 @@ export const MCP_TOOLS = [
         },
         targets: {
           type: 'array',
-          description: 'Per-channel platform options (required when publishing/scheduling to TikTok: mode, title, privacy_level, allow_comment, allow_duet, allow_stitch, commercial, is_aigc, consent_at, consent_text_version="2026-10-11").',
+          description: 'Per-channel platform options (required when publishing/scheduling to TikTok: mode, title, privacy_level, allow_comment, allow_duet, allow_stitch, commercial, is_aigc, consent_at, consent_text_version="2026-10-11"). Meta/Threads/TikTok also accept options.comments ([{ text, delay_sec }]).',
           items: {
             type: 'object',
             properties: {
@@ -90,6 +90,29 @@ export const MCP_TOOLS = [
               options: { type: 'object' },
             },
             required: ['channel_id'],
+          },
+        },
+        first_comment: {
+          type: 'string',
+          description: 'Optional automatic first comment posted shortly after publish on supported channels (Facebook Page, Instagram, Threads, and TikTok channels connected to TikTok Business API) — ideal for product/affiliate links.',
+        },
+        first_comment_delay_sec: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 86400,
+          description: 'Optional delay in seconds before posting first_comment (default 0; Threads & TikTok enforce a 20s minimum floor).',
+        },
+        auto_comments: {
+          type: 'array',
+          maxItems: 5,
+          description: 'Optional sequence of up to 5 scheduled follow-up comments [{ text, delay_sec }].',
+          items: {
+            type: 'object',
+            properties: {
+              text: { type: 'string' },
+              delay_sec: { type: 'integer', minimum: 0, maximum: 86400 },
+            },
+            required: ['text'],
           },
         },
         external_id: {
@@ -106,6 +129,24 @@ export const MCP_TOOLS = [
         },
       },
       required: ['target_channel_ids'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_check_post_policy',
+    description:
+      'Scan a post caption and optional first_comment for TikTok Shop / Facebook / Shopee restricted policy words (EN & VI) and platform character/title limits. Returns a 0-100 safety score, warnings, and suggested_safe_body.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        body: { type: 'string', description: 'Post caption text to check.' },
+        first_comment: { type: 'string', description: 'Optional first comment text to check.' },
+        platforms: { type: 'array', items: { type: 'string' }, description: 'Optional platform IDs.' },
+        target_channel_ids: { type: 'array', items: { type: 'string' }, description: 'Optional channel UUIDs.' },
+        locale: { type: 'string', enum: ['vi', 'en'], description: 'Language for reasons and safe replacements.' },
+      },
+      required: ['body'],
       additionalProperties: false,
     },
   },
@@ -564,6 +605,103 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'hedraup_query_search_and_web_insights',
+    description:
+      'Read connected $0 Web Insights integrations: Google Search Console top queries/pages and position 5-20 opportunity keywords, GA4 UTM funnel, Merchant Center status, or Bing/Copilot Search stats.',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        source: { type: 'string', enum: ['connections', 'gsc', 'ga4', 'bing'] },
+        site_url: { type: 'string' },
+        property_id: { type: 'string' },
+        merchant_id: { type: 'string' },
+        dimension: { type: 'string', enum: ['query', 'page'] },
+        view: { type: 'string', enum: ['queries', 'pages'] },
+        days: { type: 'integer', minimum: 1, maximum: 90 },
+        limit: { type: 'integer', minimum: 1, maximum: 250 },
+      },
+      required: ['source'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_publish_seo_article',
+    description:
+      'Publish an SEO blog or creator article across Shopify Blog, WordPress/WooCommerce, Dev.to, and/or Hashnode with canonical_url and automatic IndexNow instant indexing ($0).',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        targets: {
+          type: 'array',
+          items: { type: 'string', enum: ['shopify', 'wordpress', 'devto', 'hashnode'] },
+          minItems: 1,
+          maxItems: 4,
+        },
+        shopify_channel_id: { type: 'string' },
+        woocommerce_channel_id: { type: 'string' },
+        shopify_blog_id: { type: 'string' },
+        title: { type: 'string' },
+        body_markdown: { type: 'string' },
+        body_html: { type: 'string' },
+        summary: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        canonical_url: { type: 'string' },
+        cover_image_url: { type: 'string' },
+        published: { type: 'boolean' },
+        auto_indexnow: { type: 'boolean' },
+      },
+      required: ['targets', 'title'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_reddit_and_byok_x',
+    description:
+      'Submit a Subreddit post, monitor Reddit brand mentions, or publish a post/thread reply via customer BYOK X OAuth 2.0 credentials ($0 server cost).',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['reddit_submit', 'reddit_mentions', 'x_post'] },
+        subreddit: { type: 'string' },
+        kind: { type: 'string', enum: ['self', 'link'] },
+        title: { type: 'string' },
+        text: { type: 'string' },
+        url: { type: 'string' },
+        q: { type: 'string' },
+        sort: { type: 'string', enum: ['new', 'relevance', 'top'] },
+        time: { type: 'string', enum: ['day', 'week', 'month', 'year'] },
+        limit: { type: 'integer', minimum: 1, maximum: 50 },
+        reply_to_tweet_id: { type: 'string' },
+        quote_tweet_id: { type: 'string' },
+      },
+      required: ['action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_linkedin_community',
+    description:
+      'List LinkedIn Company Pages where the user is admin, fetch organization share statistics, list post comments, or reply to a LinkedIn post comment.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        action: { type: 'string', enum: ['organizations', 'org_stats', 'list_comments', 'reply_comment'] },
+        organization_urn: { type: 'string' },
+        post_urn: { type: 'string' },
+        actor_urn: { type: 'string' },
+        text: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+      required: ['channel_id', 'action'],
+      additionalProperties: false,
+    },
+  },
 ];
 
 /**
@@ -588,6 +726,9 @@ export async function executeMcpTool(name, args = {}, client) {
         body,
       });
     }
+
+    case 'hedraup_check_post_policy':
+      return client.request('POST', '/posts/preflight', { body: args });
 
     case 'hedraup_list_posts':
       return client.request('GET', '/posts', { query: args });
@@ -787,6 +928,52 @@ export async function executeMcpTool(name, args = {}, client) {
       if (args.action === 'list_messages') return client.request('GET', `/channels/${chId}/lazada/chats`, { query: { session_id: args.session_id, page_size: args.page_size, cursor: args.cursor } });
       if (args.action === 'send_reply') return client.request('POST', `/channels/${chId}/lazada/chats/send`, { body: { session_id: args.session_id, ...(args.text ? { text: args.text } : {}), ...(args.item_id ? { item_id: args.item_id } : {}), ...(args.order_id ? { order_id: args.order_id } : {}), ...(args.img_url ? { img_url: args.img_url } : {}) } });
       throw new Error(`Unsupported Lazada chat action: ${args.action}`);
+    }
+
+    case 'hedraup_query_search_and_web_insights': {
+      if (args.source === 'connections') return client.request('GET', '/seo/connections');
+      if (args.source === 'gsc') return client.request('GET', '/seo/search-console', { query: { site_url: args.site_url, dimension: args.dimension, days: args.days, limit: args.limit } });
+      if (args.source === 'ga4') return client.request('GET', '/seo/ga4-funnel', { query: { property_id: args.property_id, merchant_id: args.merchant_id, days: args.days, limit: args.limit } });
+      if (args.source === 'bing') return client.request('GET', '/seo/bing-webmaster', { query: { site_url: args.site_url, view: args.view, limit: args.limit } });
+      throw new Error(`Unsupported web insights source: ${args.source}`);
+    }
+
+    case 'hedraup_publish_seo_article':
+      return client.request('POST', '/syndication/articles', { body: args });
+
+    case 'hedraup_manage_reddit_and_byok_x': {
+      if (args.action === 'reddit_submit') {
+        const { action: _a, ...body } = args;
+        return client.request('POST', '/syndication/reddit', { body });
+      }
+      if (args.action === 'reddit_mentions') {
+        return client.request('GET', '/syndication/reddit/mentions', {
+          query: { q: args.q, subreddit: args.subreddit, sort: args.sort, time: args.time, limit: args.limit },
+        });
+      }
+      if (args.action === 'x_post') {
+        return client.request('POST', '/syndication/x', {
+          body: {
+            text: args.text,
+            ...(args.reply_to_tweet_id ? { reply_to_tweet_id: args.reply_to_tweet_id } : {}),
+            ...(args.quote_tweet_id ? { quote_tweet_id: args.quote_tweet_id } : {}),
+          },
+        });
+      }
+      throw new Error(`Unsupported Reddit/X action: ${args.action}`);
+    }
+
+    case 'hedraup_manage_linkedin_community': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'organizations') return client.request('GET', `/channels/${chId}/linkedin/community`, { query: { view: 'organizations' } });
+      if (args.action === 'org_stats') return client.request('GET', `/channels/${chId}/linkedin/community`, { query: { view: 'org_stats', organization_urn: args.organization_urn } });
+      if (args.action === 'list_comments') return client.request('GET', `/channels/${chId}/linkedin/community`, { query: { view: 'comments', post_urn: args.post_urn, limit: args.limit } });
+      if (args.action === 'reply_comment') {
+        return client.request('POST', `/channels/${chId}/linkedin/comments`, {
+          body: { post_urn: args.post_urn, text: args.text, ...(args.actor_urn ? { actor_urn: args.actor_urn } : {}) },
+        });
+      }
+      throw new Error(`Unsupported LinkedIn community action: ${args.action}`);
     }
 
     default:

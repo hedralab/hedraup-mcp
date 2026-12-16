@@ -1,6 +1,6 @@
 # Hedra Up — Official Antigravity Plugin
 
-Connect Google Antigravity directly to **Hedra Up** (`https://hedraup.com`) via **OAuth 2.1 Remote MCP** (31 official tools) and the bundled `hedraup-social-publishing` skill.
+Connect Google Antigravity directly to **Hedra Up** (`https://hedraup.com`) via **OAuth 2.1 Remote MCP** (35 official tools) and the bundled `hedraup-social-publishing` skill.
 
 ## Features
 
