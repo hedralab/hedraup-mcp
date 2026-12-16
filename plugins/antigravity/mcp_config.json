@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "hedra-up": {
+      "serverUrl": "https://api.hedraup.com/v1/mcp/oauth"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "hedra-up",
+  "displayName": "Hedra Up",
+  "version": "1.3.0",
+  "description": "Schedule 1:1 original videos and posts across 18 social, messaging, and commerce channels, analyze retention, and manage your Unified AI Inbox.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "List my connected Hedra Up social channels and show upcoming scheduled posts",
+    "Show 7-day watch-time, retention, and top videos across my TikTok and YouTube channels",
+    "Triage unread Unified Inbox conversations and pending AI customer-care drafts"
+  ],
+  "author": {
+    "name": "HEDRA GROUP",
+    "email": "admin@hedraup.com",
+    "url": "https://hedraup.com"
+  },
+  "homepage": "https://hedraup.com/en/docs/tich-hop-api",
+  "repository": "https://github.com/hedralab/hedraup-mcp",
+  "license": "MIT",
+  "keywords": [
+    "social-media",
+    "tiktok",
+    "youtube",
+    "linkedin",
+    "scheduler",
+    "analytics",
+    "inbox"
+  ]
+}

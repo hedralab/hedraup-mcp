@@ -1,0 +1,13 @@
+{
+  "name": "hedra-up",
+  "displayName": "Hedra Up",
+  "version": "1.3.0",
+  "description": "Schedule 1:1 original videos and posts across 18 social, messaging, and commerce channels, analyze retention, and manage your Unified AI Inbox.",
+  "author": {
+    "name": "HEDRA GROUP",
+    "url": "https://hedraup.com"
+  },
+  "homepage": "https://hedraup.com/en/docs/tich-hop-api",
+  "repository": "https://github.com/hedralab/hedraup-mcp",
+  "license": "MIT"
+}
