@@ -265,14 +265,14 @@ export const MCP_TOOLS = [
   },
   {
     name: 'hedraup_moderate_comment',
-    description: 'Hide, unhide, or permanently delete a comment on a Facebook Page or Instagram post target. Requires scope `comments:write`.',
+    description: 'Hide, unhide, delete, pin/unpin, or like/unlike a comment on a TikTok Business, Facebook Page, Instagram, or Threads post target. Requires scope `comments:write`.',
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         target_id: { type: 'string', description: 'Published post_target UUID.' },
         comment_id: { type: 'string', description: 'Platform comment ID.' },
-        action: { type: 'string', enum: ['hide', 'unhide', 'delete'], description: 'Moderation action to perform.' },
+        action: { type: 'string', enum: ['hide', 'unhide', 'delete', 'pin', 'unpin', 'like', 'unlike'], description: 'Moderation action to perform.' },
       },
       required: ['target_id', 'comment_id', 'action'],
       additionalProperties: false,
@@ -383,6 +383,187 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'hedraup_get_channel_analytics',
+    description:
+      'Read synced channel-level KPIs (followers/subscribers, total views, interactions, engagement rate, engagement mix) across TikTok, YouTube (incl. yt-analytics.readonly), Facebook Page, Instagram, Threads, Pinterest, Bluesky, Telegram, and LINE OA. Accepts `analytics:read`, `posts:read`, or `channels:read`.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        platform: { type: 'string', description: 'Optional platform filter (e.g. "tiktok", "youtube").' },
+        channel_id: { type: 'string', description: 'Optional channel UUID filter.' },
+        days: { type: 'integer', minimum: 7, maximum: 365 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_list_post_analytics',
+    description:
+      'List synced per-video / per-post performance metrics (views, likes, comments, shares, saves, 3s views, avg_watch_time_ms from YouTube Analytics / IG Reels / FB Video / Pinterest, LINE OA broadcast impressions, engagement_rate_pct, caption, published_at). Accepts `analytics:read`, `posts:read`, or `channels:read`.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        platform: { type: 'string' },
+        channel_id: { type: 'string' },
+        post_id: { type: 'string' },
+        from: { type: 'string' },
+        to: { type: 'string' },
+        sort: { type: 'string', enum: ['views', 'interactions', 'recent'] },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_refresh_analytics',
+    description:
+      'Trigger an on-demand live analytics refresh from connected platforms (30s cooldown). Accepts `analytics:read`, `posts:read`, or `channels:read`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        platform: { type: 'string' },
+        channel_ids: { type: 'array', items: { type: 'string' } },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_get_tiktok_business_insights',
+    description:
+      'Read deep TikTok & TikTok Business channel insights (native video catalog, lifetime likes, profile views, engaged audience, bio link clicks, audience genders/countries/active hours, traffic sources, benchmark, trending keywords).',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        live: { type: 'string', enum: ['true', 'false'] },
+        days: { type: 'integer', minimum: 7, maximum: 60 },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_tiktok_video_comments',
+    description:
+      'List, create, reply, hide/unhide, pin/unpin, like/unlike, or delete comments on ANY owned TikTok video by channel_id + video_id (works on native TikTok videos without a Hedra Up target_id).',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        video_id: { type: 'string' },
+        action: { type: 'string', enum: ['list', 'create', 'reply', 'moderate', 'delete'] },
+        text: { type: 'string' },
+        comment_id: { type: 'string' },
+        hidden: { type: 'boolean' },
+        pinned: { type: 'boolean' },
+        liked: { type: 'boolean' },
+        max_count: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+      required: ['channel_id', 'video_id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_discover_tiktok_trends',
+    description:
+      'Discover trending TikTok search keywords and hashtag suggestions for a TikTok Business channel.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        keyword: { type: 'string' },
+        personalized: { type: 'string', enum: ['true', 'false'] },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_tiktok_spark_ads',
+    description:
+      'Check Spark Ads status, toggle ad-promotable setting, generate auth code, or revoke authorization for an owned TikTok video.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        video_id: { type: 'string' },
+        action: { type: 'string', enum: ['status', 'authorize', 'enable_setting', 'disable_setting', 'revoke'] },
+        duration_days: { type: 'integer', minimum: 7, maximum: 365 },
+      },
+      required: ['channel_id', 'video_id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_get_lazada_commerce_insights',
+    description: 'Read Lazada shop overview (30d orders & Net GMV, live SKUs, Media Center video quota), order list, live product SKUs, or LazAffiliate conversion report.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        view: { type: 'string', enum: ['overview', 'orders', 'products', 'affiliate_report'] },
+        days: { type: 'integer', minimum: 1, maximum: 90 },
+        status: { type: 'string' },
+        start_date: { type: 'string' },
+        end_date: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+      required: ['channel_id', 'view'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_lazada_catalog_and_video',
+    description: 'Batch-update Lazada SKU price/stock, upload a product video (<= 100 MB) to Lazada Media Center, check video status, or generate a trackable LazAffiliate / Sub-ID product link.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        action: { type: 'string', enum: ['update_price_stock', 'upload_video', 'video_status', 'affiliate_link'] },
+        updates: { type: 'array', items: { type: 'object' } },
+        video_url: { type: 'string' },
+        title: { type: 'string' },
+        cover_url: { type: 'string' },
+        video_id: { type: 'string' },
+        url: { type: 'string' },
+        sub_id1: { type: 'string' },
+        sub_id2: { type: 'string' },
+      },
+      required: ['channel_id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_lazada_chat',
+    description: 'List Lazada buyer IM chat sessions, read messages in a session_id, or send a text / product-card / order-card reply.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string' },
+        action: { type: 'string', enum: ['list_sessions', 'list_messages', 'send_reply'] },
+        session_id: { type: 'string' },
+        page_size: { type: 'integer', minimum: 1, maximum: 20 },
+        cursor: { type: 'string' },
+        text: { type: 'string' },
+        item_id: { type: 'string' },
+        order_id: { type: 'string' },
+        img_url: { type: 'string' },
+      },
+      required: ['channel_id', 'action'],
+      additionalProperties: false,
+    },
+  },
 ];
 
 /**
@@ -468,6 +649,8 @@ export async function executeMcpTool(name, args = {}, client) {
     case 'hedraup_moderate_comment': {
       const base = `/post-targets/${encodeURIComponent(args.target_id)}/comments/${encodeURIComponent(args.comment_id)}`;
       if (args.action === 'delete') return client.request('DELETE', base);
+      if (args.action === 'pin' || args.action === 'unpin') return client.request('PATCH', base, { body: { pinned: args.action === 'pin' } });
+      if (args.action === 'like' || args.action === 'unlike') return client.request('PATCH', base, { body: { liked: args.action === 'like' } });
       return client.request('PATCH', base, { body: { hidden: args.action === 'hide' } });
     }
 
@@ -511,6 +694,99 @@ export async function executeMcpTool(name, args = {}, client) {
     case 'hedraup_test_ai_reply': {
       const { channel_id, ...body } = args;
       return client.request('POST', `/channels/${encodeURIComponent(channel_id)}/ai/test`, { body });
+    }
+
+    case 'hedraup_get_channel_analytics':
+      return client.request('GET', '/analytics/channels', { query: args });
+
+    case 'hedraup_list_post_analytics':
+      return client.request('GET', '/analytics/posts', { query: args });
+
+    case 'hedraup_refresh_analytics':
+      return client.request('POST', '/analytics/refresh', { body: args });
+
+    case 'hedraup_get_tiktok_business_insights': {
+      const { channel_id, ...query } = args;
+      return client.request('GET', `/channels/${encodeURIComponent(channel_id)}/tiktok/insights`, { query });
+    }
+
+    case 'hedraup_manage_tiktok_video_comments': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'list') {
+        return client.request('GET', `/channels/${chId}/tiktok/comments`, {
+          query: { video_id: args.video_id, max_count: args.max_count },
+        });
+      }
+      if (args.action === 'create' || args.action === 'reply') {
+        return client.request('POST', `/channels/${chId}/tiktok/comments`, {
+          body: {
+            video_id: args.video_id,
+            text: args.text,
+            ...(args.action === 'reply' && args.comment_id ? { parent_comment_id: args.comment_id } : {}),
+          },
+        });
+      }
+      if (args.action === 'moderate') {
+        return client.request('PATCH', `/channels/${chId}/tiktok/comments/${encodeURIComponent(args.comment_id)}`, {
+          body: {
+            video_id: args.video_id,
+            ...(typeof args.hidden === 'boolean' ? { hidden: args.hidden } : {}),
+            ...(typeof args.pinned === 'boolean' ? { pinned: args.pinned } : {}),
+            ...(typeof args.liked === 'boolean' ? { liked: args.liked } : {}),
+          },
+        });
+      }
+      if (args.action === 'delete') {
+        return client.request('DELETE', `/channels/${chId}/tiktok/comments/${encodeURIComponent(args.comment_id)}`, {
+          query: { video_id: args.video_id },
+        });
+      }
+      throw new Error(`Unsupported TikTok comment action: ${args.action}`);
+    }
+
+    case 'hedraup_discover_tiktok_trends': {
+      const { channel_id, ...query } = args;
+      return client.request('GET', `/channels/${encodeURIComponent(channel_id)}/tiktok/discovery`, { query });
+    }
+
+    case 'hedraup_manage_tiktok_spark_ads': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'status') {
+        return client.request('GET', `/channels/${chId}/tiktok/spark-ads`, { query: { video_id: args.video_id } });
+      }
+      return client.request('POST', `/channels/${chId}/tiktok/spark-ads`, {
+        body: {
+          video_id: args.video_id,
+          action: args.action,
+          ...(args.duration_days !== undefined ? { duration_days: args.duration_days } : {}),
+        },
+      });
+    }
+
+    case 'hedraup_get_lazada_commerce_insights': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.view === 'overview') return client.request('GET', `/channels/${chId}/lazada/overview`, { query: { days: args.days } });
+      if (args.view === 'orders') return client.request('GET', `/channels/${chId}/lazada/orders`, { query: { days: args.days, status: args.status, limit: args.limit } });
+      if (args.view === 'products') return client.request('GET', `/channels/${chId}/lazada/products`, { query: { limit: args.limit } });
+      if (args.view === 'affiliate_report') return client.request('GET', `/channels/${chId}/lazada/affiliate-report`, { query: { start_date: args.start_date, end_date: args.end_date, limit: args.limit } });
+      throw new Error(`Unsupported Lazada view: ${args.view}`);
+    }
+
+    case 'hedraup_manage_lazada_catalog_and_video': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'update_price_stock') return client.request('PATCH', `/channels/${chId}/lazada/products/stock-price`, { body: { updates: args.updates } });
+      if (args.action === 'upload_video') return client.request('POST', `/channels/${chId}/lazada/videos`, { body: { video_url: args.video_url, title: args.title, ...(args.cover_url ? { cover_url: args.cover_url } : {}) } });
+      if (args.action === 'video_status') return client.request('GET', `/channels/${chId}/lazada/videos/${encodeURIComponent(args.video_id)}`);
+      if (args.action === 'affiliate_link') return client.request('POST', `/channels/${chId}/lazada/affiliate-link`, { body: { url: args.url, ...(args.sub_id1 ? { sub_id1: args.sub_id1 } : {}), ...(args.sub_id2 ? { sub_id2: args.sub_id2 } : {}) } });
+      throw new Error(`Unsupported Lazada catalog/video action: ${args.action}`);
+    }
+
+    case 'hedraup_manage_lazada_chat': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'list_sessions') return client.request('GET', `/channels/${chId}/lazada/chats`, { query: { page_size: args.page_size, cursor: args.cursor } });
+      if (args.action === 'list_messages') return client.request('GET', `/channels/${chId}/lazada/chats`, { query: { session_id: args.session_id, page_size: args.page_size, cursor: args.cursor } });
+      if (args.action === 'send_reply') return client.request('POST', `/channels/${chId}/lazada/chats/send`, { body: { session_id: args.session_id, ...(args.text ? { text: args.text } : {}), ...(args.item_id ? { item_id: args.item_id } : {}), ...(args.order_id ? { order_id: args.order_id } : {}), ...(args.img_url ? { img_url: args.img_url } : {}) } });
+      throw new Error(`Unsupported Lazada chat action: ${args.action}`);
     }
 
     default:

@@ -30,7 +30,7 @@ test('MCP initialize, tools/list (18 tools), resources/list v√† prompts/get chu·
   assert.equal(notif, null);
 
   const toolsRes = await server.handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.equal(toolsRes.result.tools.length, 18);
+  assert.equal(toolsRes.result.tools.length, 28);
   assert.equal(toolsRes.result.tools.length, MCP_TOOLS.length);
   for (const t of toolsRes.result.tools) {
     assert.match(t.name, /^hedraup_/);
