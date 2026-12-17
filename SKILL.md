@@ -1,6 +1,6 @@
 ---
 name: hedraup
-description: Schedule 1:1 original-quality social media posts and videos (TikTok, YouTube, Meta) from local files, Google Drive, or Cloudflare R2, triage Unified Omnichannel Inbox conversations (Facebook Messenger, Instagram DM, WhatsApp Business Coexistence), moderate post comments, and approve AI customer-care drafts via Hedra Up (hedraup.com).
+description: Schedule 1:1 original-quality social media posts and videos across 19+ channels (TikTok, TikTok Shop, YouTube, Meta, LinkedIn, Lazada, Shopee, WordPress, Shopify) from local files, Google Drive, or Cloudflare R2, query cross-channel & GSC/GA4 analytics, triage Unified Omnichannel Inbox conversations, moderate comments, and approve AI customer-care drafts via Hedra Up (hedraup.com) using 40 Remote / 39 Local MCP tools.
 ---
 
 # Hedra Up Skill (`@hedralab/mcp-server`)

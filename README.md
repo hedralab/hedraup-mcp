@@ -1,56 +1,39 @@
-# Hedra Up MCP Server (`@hedralab/mcp-server`)
+# `@hedralab/mcp-server` — Official Hedra Up MCP Server
 
-[![npm version](https://img.shields.io/npm/v/@hedralab/mcp-server)](https://www.npmjs.com/package/@hedralab/mcp-server)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-com.hedraup%2Fhedraup-0A5CFF)](https://registry.modelcontextprotocol.io/v0/servers?search=hedraup)
+Official **Model Context Protocol (MCP)** server for [**Hedra Up (`hedraup.com`)**](https://hedraup.com) — the multi-channel 1:1 original-quality social scheduler, Unified Omnichannel Inbox, and AI customer-care workspace built for creators, online shops, and agencies.
 
-Official **Model Context Protocol (MCP)** server for **[Hedra Up](https://hedraup.com)** (`hedraup.com`) — the **Free Forever** 18-platform social media scheduler, **AI Omnichannel Inbox**, and **WhatsApp Business Coexistence** platform built for creators, online stores, agencies, and AI agents.
+- **Zero external runtime dependencies** (pure Node.js `>= 20`, `< 20 ms` cold start, automatic single & multipart R2 video upload up to `2 GB`).
+- **Dual JSON-RPC 2.0 framing**: Works out-of-the-box with **Claude Desktop, Claude Code, Cursor, Antigravity, Windsurf, Cline, Zed, Raycast, Smithery, and Glama**.
+- **Full REST API v1 coverage** ([OpenAPI 3.1 Reference](https://api.hedraup.com/v1/docs) · [Product Knowledge `llms-full.txt`](https://hedraup.com/llms-full.txt)).
 
-- **Website:** https://hedraup.com ([English](https://hedraup.com/en) · [Tiếng Việt](https://hedraup.com/vi))
-- **Hosted Remote MCP Server (Streamable HTTP + OAuth 2.1):** `https://api.hedraup.com/v1/mcp`
-- **Discovery Manifest:** `https://hedraup.com/.well-known/mcp.json`
-- **Free Forever Plan:** **3 connected channels**, **250 MB/file**, **unlimited scheduled posts**, **1 API/MCP key**, and **built-in AI Care quota** (no credit card required).
+---
 
-## Why Hedra Up vs Buffer, Metricool, Postiz & ManyChat (2026)
+## Quick Start
 
-| Feature | Hedra Up (`hedraup.com`) | Buffer | Metricool | Postiz | ManyChat |
-| --- | --- | --- | --- | --- | --- |
-| **Free Forever Plan + MCP** | **Yes** (3 channels, unlimited posts, 1 API/MCP key) | Yes (3 channels, 10 posts/channel cap) | Limited | Self-hosted | No scheduler |
-| **Byte-for-Byte 1:1 Original Video** | **Yes** (Local, Google Drive folders, Cloudflare R2 up to 2 GB) | Re-processed on tiers | Standard upload | Standard | No |
-| **18+ Platforms (Social + Messaging + E-com)** | **TikTok, YouTube, FB, IG, Threads, LinkedIn, Pinterest, Bluesky, WhatsApp Coexistence, Zalo OA, Telegram, LINE OA, Discord, Google Maps, Shopify, WooCommerce, Shopee, Lazada** | Social only | Social + Ads | Social | IG/FB/WA bots |
-| **WhatsApp Business Coexistence** | **Yes** (keep WhatsApp Business mobile app + 24/7 Cloud API AI) | No | No | No | Cloud API only |
-| **Two-Stage AI Comment-to-DM Inbox** | **Yes** (price-safe public replies + Private Reply DM + human takeover) | Basic comments | Manual inbox | No | Keyword flows |
-| **Official MCP + n8n + SDK** | **Remote HTTP MCP + `@hedralab/mcp-server` + `n8n-nodes-hedraup` + `@hedralab/sdk`** | Remote MCP | Connectors | MCP | REST API |
+### 1. Get your Hedra Up API Key
+Sign in at [**hedraup.com**](https://hedraup.com/en/login) (every plan is **$0 / 0 VND** during the launch period), open **Settings → Developers** (`/en/app/settings/developers`), and create a key starting with `hu_live_`.
 
-## Quick Connect (1-Line Setup)
+### 2. Connect to your AI Client
 
-### 1. Hosted Remote MCP (Recommended — Zero Install)
-
-Create a channel-scoped API key (`hu_live_...`) at **https://hedraup.com/en/app/developers**, then run:
-
-```bash
-claude mcp add --transport http hedraup \
-  https://api.hedraup.com/v1/mcp \
-  --header "Authorization: Bearer hu_live_YOUR_API_KEY"
-```
-
-Or add to **Cursor (`~/.cursor/mcp.json`) / Antigravity / Windsurf / Claude Desktop**:
-
+#### Option A — Zero-Install Remote Streamable HTTP (Recommended for Cloud, Cursor, Antigravity, Claude Code & n8n)
 ```json
 {
   "mcpServers": {
     "hedraup": {
       "url": "https://api.hedraup.com/v1/mcp",
       "headers": {
-        "Authorization": "Bearer hu_live_YOUR_API_KEY"
+        "Authorization": "Bearer hu_live_your_key_here"
       }
     }
   }
 }
 ```
+Or one command in **Claude Code CLI**:
+```bash
+claude mcp add --transport http hedraup https://api.hedraup.com/v1/mcp --header "Authorization: Bearer hu_live_your_key_here"
+```
 
-### 2. Local CLI via `npx` (Adds Direct Local-Disk Upload up to 2 GB)
-
+#### Option B — Local Stdio CLI (`npx`, enables direct local disk video upload up to `2 GB`)
 ```json
 {
   "mcpServers": {
@@ -58,28 +41,67 @@ Or add to **Cursor (`~/.cursor/mcp.json`) / Antigravity / Windsurf / Claude Desk
       "command": "npx",
       "args": ["-y", "@hedralab/mcp-server"],
       "env": {
-        "HEDRAUP_API_KEY": "hu_live_YOUR_API_KEY"
+        "HEDRAUP_API_KEY": "hu_live_your_key_here"
       }
     }
   }
 }
 ```
 
-## Included MCP Tools (19 Tools)
+#### Claude Code CLI (Local Stdio)
+```bash
+claude mcp add hedraup -e HEDRAUP_API_KEY=hu_live_your_key_here -- npx -y @hedralab/mcp-server
+```
 
-- **Publishing & Media:** `hedraup_list_channels`, `hedraup_upload_local_media`, `hedraup_create_media_upload`, `hedraup_complete_media_upload`, `hedraup_create_post`, `hedraup_list_posts`, `hedraup_update_post`, `hedraup_delete_post`
-- **Unified Omnichannel Inbox & Comments:** `hedraup_list_inbox_conversations`, `hedraup_get_inbox_messages`, `hedraup_reply_inbox`, `hedraup_list_comments`, `hedraup_reply_comment`, `hedraup_hide_comment`
-- **AI Customer Care:** `hedraup_approve_ai_draft`, `hedraup_manage_ai_products`, `hedraup_test_ai_reply`
-- **Safety Guardrails:** Channel-scoped & group-scoped API keys, `Idempotency-Key` support, and automatic human-takeover pause.
+---
 
-## Ecosystem Packages
+## Available Tools (39 Local Stdio / 40 Remote OAuth)
 
-- **MCP Server:** [`@hedralab/mcp-server`](https://www.npmjs.com/package/@hedralab/mcp-server)
-- **n8n Community Node:** [`n8n-nodes-hedraup`](https://www.npmjs.com/package/n8n-nodes-hedraup)
-- **TypeScript SDK:** [`@hedralab/sdk`](https://www.npmjs.com/package/@hedralab/sdk)
-- **API Docs (OpenAPI 3.1):** https://api.hedraup.com/v1/docs
-- **AI Knowledge Files:** [`llms.txt`](https://hedraup.com/llms.txt) · [`llms-full.txt`](https://hedraup.com/llms-full.txt)
+| Tool | Scope | Description |
+| :--- | :--- | :--- |
+| `hedraup_list_channels` | `channels:read` | List connected channels across 19+ social, messaging, commerce & blog platforms. |
+| `hedraup_get_channel_profile` | `channels:read` | Read editable profile metadata for YouTube channels or Facebook Pages. |
+| `hedraup_update_channel_profile` | `channels:write` | Update editable profile metadata on YouTube or Facebook Page. |
+| `hedraup_refresh_channel` | `channels:write` | Refresh channel display name and avatar from the upstream platform. |
+| `hedraup_upload_local_media` | `media:write` | Upload a local image or video (up to `2 GB`, byte-for-byte 1:1 without recompression) via single or multipart R2 upload. |
+| `hedraup_create_post` | `posts:write` | Create draft, schedule, or publish (`publish_now`) with `first_comment`, `auto_comments`, `shop_product` cart linking & `validate_only`. |
+| `hedraup_check_post_policy` | `posts:read` | Scan captions & first comments for restricted policy words (EN/VI) and platform limits (0 LLM cost). |
+| `hedraup_list_posts` / `get_post` / `update_post` / `cancel_post` | `posts:read` / `posts:write` | List, inspect, reschedule/pause, or cancel posts across connected channels. |
+| `hedraup_list_inbox_conversations` / `get_inbox_messages` / `send_inbox_reply` / `update_inbox_conversation` | `inbox:read` / `inbox:write` | Triage and reply to Unified Inbox threads (Messenger, Instagram DM, WhatsApp Coexistence). |
+| `hedraup_list_post_comments` / `reply_post_comment` / `moderate_comment` | `comments:read` / `comments:write` | List, reply to, hide/unhide, pin/unpin, like, or delete post comments. |
+| `hedraup_list_ai_drafts` / `approve_ai_draft` / `manage_ai_products` / `test_ai_reply` | `ai:read` / `ai:write` | Manage grounded AI product catalog, simulate replies, and approve queued AI drafts. |
+| `hedraup_get_channel_analytics` / `list_post_analytics` / `refresh_analytics` | `analytics:read` | Query cross-channel & per-post KPIs (views, retention, watch time, engagement) and trigger refresh. |
+| `hedraup_get_tiktok_business_insights` / `manage_tiktok_video_comments` / `discover_tiktok_trends` / `manage_tiktok_spark_ads` | `analytics:read` / `comments:write` | TikTok Business v1.3 insights, comment moderation, trend discovery & Spark Ads codes. |
+| `hedraup_list_affiliate_orders` / `get_affiliate_videos` / `manage_affiliate_showcase` | `affiliate:read` / `affiliate:write` | TikTok Shop Creator Affiliate orders, video GMV, Showcase management & shoppable video prechecks. |
+| `hedraup_get_lazada_commerce_insights` / `manage_lazada_catalog_and_video` / `manage_lazada_chat` | `channels:read` / `inbox:write` | Lazada Seller overview, orders, stock/price updates, videos, affiliate links & buyer chat. |
+| `hedraup_query_search_and_web_insights` / `publish_seo_article` | `analytics:read` / `posts:write` | Google Search Console, GA4 funnel & Bing Webmaster insights, plus multi-channel SEO article publishing. |
+| `hedraup_manage_reddit_and_byok_x` / `manage_linkedin_community` | `posts:write` / `comments:write` | Reddit posts/mentions, BYOK X posting, and LinkedIn Company Page analytics & comment replies. |
 
-## License
+### Built-in MCP Resources & Prompts
+- **Resources:** `hedraup://docs/llms-full` (live `llms-full.txt` specification) · `hedraup://api/openapi` (live OpenAPI 3.1 JSON).
+- **Prompts:** `triage-inbox-and-drafts` · `schedule-multi-channel-video`.
 
-MIT
+---
+
+## Publishing & Free Directory Listing Guide (Maintainers)
+
+1. **Publish to npm (Free):**
+   ```bash
+   cd packages/mcp-server
+   npm test
+   npm publish --access public
+   ```
+2. **Submit for free indexing on the 5 major MCP Registries:**
+   - **Official MCP Registry (`registry.modelcontextprotocol.io`):** Run `mcp-publisher publish` in `packages/mcp-server` (uses `server.json` + `"mcpName"` in `package.json`).
+   - **Glama (`https://glama.ai/mcp/servers`):** Submit repo URL (`glama.json` is pre-configured).
+   - **Smithery (`https://smithery.ai/new`):** Connect repo URL (`smithery.yaml` is pre-configured).
+   - **MCP.so (`https://mcp.so/submit`) & PulseMCP (`https://www.pulsemcp.com/submit`):** Paste GitHub URL & npm package `@hedralab/mcp-server`.
+   - **Awesome MCP Servers:** Open a 1-line PR to `punkpeye/awesome-mcp-servers` under *Social Media / Marketing*.
+
+---
+
+## Links
+- Website: [https://hedraup.com](https://hedraup.com) ([Tiếng Việt](https://hedraup.com/vi) · [English](https://hedraup.com/en) · [Português](https://hedraup.com/pt-br) · [Español](https://hedraup.com/es) · [Bahasa Indonesia](https://hedraup.com/id) · [繁體中文](https://hedraup.com/zh-tw) · [日本語](https://hedraup.com/ja) · [ไทย](https://hedraup.com/th))
+- Free Browser Utilities: [https://hedraup.com/en/cong-cu-mien-phi](https://hedraup.com/en/cong-cu-mien-phi)
+- REST API v1 Docs: [https://hedraup.com/en/docs/tich-hop-api](https://hedraup.com/en/docs/tich-hop-api) · [Interactive OpenAPI Scalar](https://api.hedraup.com/v1/docs)
+- License: MIT

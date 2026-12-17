@@ -13,7 +13,7 @@ import { createMcpServer, SERVER_INFO } from '../src/server.mjs';
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BIN_PATH = path.join(PKG_DIR, 'bin/hedraup-mcp.mjs');
 
-test('MCP initialize, tools/list (18 tools), resources/list và prompts/get chuẩn JSON-RPC 2.0', async () => {
+test('MCP initialize, tools/list (39 tools), resources/list và prompts/get chuẩn JSON-RPC 2.0', async () => {
   const server = createMcpServer({ apiKey: 'hu_live_test_key' });
 
   const init = await server.handleMessage({
@@ -30,7 +30,7 @@ test('MCP initialize, tools/list (18 tools), resources/list và prompts/get chu�
   assert.equal(notif, null);
 
   const toolsRes = await server.handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.equal(toolsRes.result.tools.length, 33);
+  assert.equal(toolsRes.result.tools.length, 39);
   assert.equal(toolsRes.result.tools.length, MCP_TOOLS.length);
   for (const t of toolsRes.result.tools) {
     assert.match(t.name, /^hedraup_/);
@@ -131,6 +131,24 @@ test('Thực thi các MCP tools ánh xạ chuẩn REST API v1, Idempotency-Key v
   });
   assert.equal(conflict.result.isError, true);
   assert.match(conflict.result.content[0].text, /409 \(conflict\): Draft already sent \[request_id=req-99\]/);
+
+  const profileRes = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 14,
+    method: 'tools/call',
+    params: { name: 'hedraup_get_channel_profile', arguments: { channel_id: 'ch-1' } },
+  });
+  assert.equal(profileRes.result.isError, false);
+  assert.ok(calls.some((c) => c.method === 'GET' && c.url.endsWith('/channels/ch-1/profile')));
+
+  const showcaseRes = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 15,
+    method: 'tools/call',
+    params: { name: 'hedraup_manage_affiliate_showcase', arguments: { channel_id: 'ch-1', action: 'list', page_size: 20 } },
+  });
+  assert.equal(showcaseRes.result.isError, false);
+  assert.ok(calls.some((c) => c.method === 'GET' && c.url.includes('/channels/ch-1/affiliate/showcase')));
 });
 
 test('uploadLocalMedia xử lý chuẩn cả single PUT lẫn multipart PUT + /media/upload/complete', async () => {

@@ -1,10 +1,10 @@
-// Danh mục 18 MCP Tools ánh xạ 1:1 với Hedra Up Public REST API v1 (https://api.hedraup.com/v1/openapi.json).
+// Danh mục 39 Local Stdio MCP Tools ánh xạ 1:1 với 40 Remote MCP Tools & Hedra Up Public REST API v1 (https://api.hedraup.com/v1/openapi.json).
 
 export const MCP_TOOLS = [
   {
     name: 'hedraup_list_channels',
     description:
-      'List all social and messaging channels connected to the Hedra Up account (TikTok, YouTube, Facebook Page, Instagram, Threads, WhatsApp Business, Zalo OA, Shopee, Google Business) with their UUIDs and connection status.',
+      'List all social, messaging, commerce, and blog channels connected to the Hedra Up workspace (TikTok, TikTok Shop, YouTube, Instagram, Facebook Page, Threads, Pinterest, LinkedIn, X, Reddit, Telegram, Bluesky, Discord, WhatsApp Business, Zalo OA, Shopee, Lazada, Google Business, WordPress, Shopify, WooCommerce) with their UUIDs, avatars, profile_checked_at, and connection status. Requires scope `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -82,7 +82,7 @@ export const MCP_TOOLS = [
         },
         targets: {
           type: 'array',
-          description: 'Per-channel platform options (required when publishing/scheduling to TikTok: mode, title, privacy_level, allow_comment, allow_duet, allow_stitch, commercial, is_aigc, consent_at, consent_text_version="2026-10-11"). Meta/Threads/TikTok also accept options.comments ([{ text, delay_sec }]).',
+          description: 'Per-channel platform options (required when publishing/scheduling to TikTok: mode, title, privacy_level, allow_comment, allow_duet, allow_stitch, commercial, is_aigc, consent_at, consent_text_version="2026-10-11"; optional shop_product: { product_id, anchor_title (<=30 chars) } for TikTok Shop shoppable video cart linking). Meta/Threads/TikTok also accept options.comments ([{ text, delay_sec }]).',
           items: {
             type: 'object',
             properties: {
@@ -702,6 +702,113 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'hedraup_get_channel_profile',
+    description:
+      'Read editable profile metadata for a connected channel (YouTube: description, keywords, country, defaultLanguage, unsubscribedTrailer, bannerExternalUrl; Facebook Page: about, description, website, phone, emails). Requires scope `channels:read`.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'UUID of the connected channel.' },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_update_channel_profile',
+    description:
+      'Update editable profile fields on a connected YouTube channel or Facebook Page (only changed fields are sent). Requires scope `channels:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'UUID of the connected channel.' },
+        description: { type: 'string', description: 'Channel/Page description.' },
+        keywords: { type: 'string', description: 'YouTube channel keywords.' },
+        country: { type: 'string', description: 'YouTube 2-letter country code (e.g. VN, US).' },
+        defaultLanguage: { type: 'string', description: 'YouTube default language code (e.g. vi, en).' },
+        unsubscribedTrailer: { type: 'string', description: 'YouTube video ID for unsubscribed trailer.' },
+        about: { type: 'string', description: 'Facebook Page short about (max 100 chars).' },
+        website: { type: 'string', description: 'Facebook Page website URL.' },
+        phone: { type: 'string', description: 'Facebook Page phone number.' },
+        emails: { type: 'array', items: { type: 'string' }, description: 'Facebook Page contact emails.' },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_refresh_channel',
+    description:
+      'Refresh display name and avatar of a connected channel from its source platform (rate-limited to once every 5 minutes per channel). Requires scope `channels:write`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'UUID of the connected channel.' },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_list_affiliate_orders',
+    description:
+      'List synced TikTok Shop Creator Affiliate orders (order status, SKU, GMV, estimated & settled commission, and `video_id`) for a connected TikTok channel. Requires scope `affiliate:read`.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'TikTok channel UUID.' },
+        from: { type: 'string', description: 'Optional ISO-8601 start date.' },
+        to: { type: 'string', description: 'Optional ISO-8601 end date.' },
+        video_id: { type: 'string', description: 'Optional TikTok video ID filter.' },
+        status: { type: 'string', description: 'Optional order status filter.' },
+        limit: { type: 'integer', minimum: 1, maximum: 200 },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_get_affiliate_videos',
+    description:
+      'Get per-video TikTok Shop Affiliate GMV, orders count, and estimated/settled commission cross-referenced against published TikTok videos on a channel. Requires scope `affiliate:read`.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'TikTok channel UUID.' },
+        from: { type: 'string', description: 'Optional ISO-8601 start date.' },
+        to: { type: 'string', description: 'Optional ISO-8601 end date.' },
+      },
+      required: ['channel_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'hedraup_manage_affiliate_showcase',
+    description:
+      'List products in a connected TikTok Shop Creator Showcase (`action="list"`), add product IDs to Showcase (`action="add"`), or run shoppable video policy/compliance precheck (`action="precheck"`) before calling `hedraup_create_post` with `options.shop_product`.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        channel_id: { type: 'string', description: 'UUID of the connected TikTok channel.' },
+        action: { type: 'string', enum: ['list', 'add', 'precheck'] },
+        page_size: { type: 'integer', minimum: 1, maximum: 50 },
+        product_ids: { type: 'array', items: { type: 'string' }, description: 'Product IDs (6-32 digits) when action="add".' },
+        product_id: { type: 'string', description: 'Product ID when action="precheck".' },
+        anchor_title: { type: 'string', description: 'Cart anchor label (<=30 chars) when action="precheck".' },
+        title: { type: 'string', description: 'Video caption/title when action="precheck".' },
+        file_id: { type: 'string', description: 'Optional TikTok Shop uploaded video file_id for upstream precheck_task.' },
+      },
+      required: ['channel_id', 'action'],
+      additionalProperties: false,
+    },
+  },
 ];
 
 /**
@@ -974,6 +1081,50 @@ export async function executeMcpTool(name, args = {}, client) {
         });
       }
       throw new Error(`Unsupported LinkedIn community action: ${args.action}`);
+    }
+
+    case 'hedraup_get_channel_profile':
+      return client.request('GET', `/channels/${encodeURIComponent(args.channel_id)}/profile`);
+
+    case 'hedraup_update_channel_profile': {
+      const { channel_id, ...body } = args;
+      return client.request('PATCH', `/channels/${encodeURIComponent(channel_id)}/profile`, { body });
+    }
+
+    case 'hedraup_refresh_channel':
+      return client.request('POST', `/channels/${encodeURIComponent(args.channel_id)}/refresh`);
+
+    case 'hedraup_list_affiliate_orders': {
+      const { channel_id, ...query } = args;
+      return client.request('GET', `/channels/${encodeURIComponent(channel_id)}/affiliate/orders`, { query });
+    }
+
+    case 'hedraup_get_affiliate_videos': {
+      const { channel_id, ...query } = args;
+      return client.request('GET', `/channels/${encodeURIComponent(channel_id)}/affiliate/videos`, { query });
+    }
+
+    case 'hedraup_manage_affiliate_showcase': {
+      const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'list') {
+        return client.request('GET', `/channels/${chId}/affiliate/showcase`, { query: { page_size: args.page_size } });
+      }
+      if (args.action === 'add') {
+        return client.request('POST', `/channels/${chId}/affiliate/showcase`, {
+          body: { product_ids: Array.isArray(args.product_ids) ? args.product_ids : [] },
+        });
+      }
+      if (args.action === 'precheck') {
+        return client.request('POST', `/channels/${chId}/affiliate/precheck`, {
+          body: {
+            product_id: args.product_id,
+            ...(args.anchor_title ? { anchor_title: args.anchor_title } : {}),
+            ...(args.title ? { title: args.title } : {}),
+            ...(args.file_id ? { file_id: args.file_id } : {}),
+          },
+        });
+      }
+      throw new Error(`Unsupported affiliate showcase action: ${args.action}`);
     }
 
     default:

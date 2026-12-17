@@ -5,7 +5,7 @@ import { MCP_TOOLS, executeMcpTool } from './tools.mjs';
 
 export const SERVER_INFO = {
   name: '@hedralab/mcp-server',
-  version: '1.0.0',
+  version: '1.3.0',
 };
 
 const SUPPORTED_PROTOCOLS = ['2025-03-26', '2024-11-05'];
@@ -82,7 +82,7 @@ export function createMcpServer(opts = {}) {
               },
               serverInfo: SERVER_INFO,
               instructions:
-                'Hedra Up MCP Server manages multi-channel social publishing (1:1 original media to TikTok, YouTube, Meta), Unified Omnichannel Inbox (Messenger, Instagram, WhatsApp Coexistence), comment moderation, and AI customer-care drafts via https://api.hedraup.com/v1.',
+                'Hedra Up MCP Server manages multi-channel social publishing (1:1 original media up to 2 GB across 19+ social, messaging, commerce & blog channels), cross-channel & GSC/GA4 analytics, TikTok Shop & Lazada commerce, Unified Omnichannel Inbox, comment moderation, and AI customer-care drafts via https://api.hedraup.com/v1.',
             },
           };
         }
