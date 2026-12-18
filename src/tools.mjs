@@ -44,8 +44,20 @@ export const MCP_TOOLS = [
         target_channel_ids: {
           type: 'array',
           items: { type: 'string' },
-          minItems: 1,
-          description: 'UUIDs of connected channels from `hedraup_list_channels`.',
+          description: 'UUIDs of connected channels from `hedraup_list_channels`. Required for schedule/publish_now; may be omitted or empty [] when mode="draft".',
+        },
+        target_hint: {
+          type: 'string',
+          description: 'Optional target channel display name/label stored on a draft (mode="draft") for 1-click channel matching & batch scheduling inside the Hedra Up web app.',
+        },
+        target_hints: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional list of target channel names/labels stored on a draft (mode="draft") for 1-click batch scheduling inside the Hedra Up web app.',
+        },
+        planned_scheduled_at: {
+          type: 'string',
+          description: 'Optional planned ISO-8601 publish timestamp stored on a draft (mode="draft") for 1-click scheduling in the Hedra Up web app.',
         },
         body: {
           type: 'string',
@@ -128,7 +140,6 @@ export const MCP_TOOLS = [
           description: 'Optional 8-255 char Idempotency-Key (auto-generated if omitted).',
         },
       },
-      required: ['target_channel_ids'],
       additionalProperties: false,
     },
   },
