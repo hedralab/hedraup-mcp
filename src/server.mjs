@@ -2,6 +2,12 @@
 // Hỗ trợ tự động cả 2 kiểu đóng khung trên stdio: newline-delimited JSON (\n) và Content-Length header.
 import { createHedraUpClient } from './client.mjs';
 import { MCP_TOOLS, executeMcpTool } from './tools.mjs';
+import {
+  MCP_APP_EXTENSION_ID,
+  MCP_APP_MIME_TYPE,
+  MCP_APP_RESOURCES,
+  renderMcpAppWidget,
+} from './apps-ui.mjs';
 
 export const SERVER_INFO = {
   name: '@hedralab/mcp-server',
@@ -23,6 +29,7 @@ export const MCP_RESOURCES = [
     description: 'Live OpenAPI 3.1 JSON schema from https://api.hedraup.com/v1/openapi.json.',
     mimeType: 'application/json',
   },
+  ...MCP_APP_RESOURCES,
 ];
 
 export const MCP_PROMPTS = [
@@ -79,6 +86,11 @@ export function createMcpServer(opts = {}) {
                 tools: { listChanged: false },
                 resources: { subscribe: false, listChanged: false },
                 prompts: { listChanged: false },
+                extensions: {
+                  [MCP_APP_EXTENSION_ID]: {
+                    mimeTypes: [MCP_APP_MIME_TYPE],
+                  },
+                },
               },
               serverInfo: SERVER_INFO,
               instructions:
@@ -105,11 +117,17 @@ export function createMcpServer(opts = {}) {
           }
           try {
             const output = await executeMcpTool(toolName, toolArgs, client);
+            const payloadOut = output ?? { ok: true };
+            const structuredContent =
+              payloadOut && typeof payloadOut === 'object' && !Array.isArray(payloadOut)
+                ? payloadOut
+                : { data: payloadOut };
             return {
               jsonrpc: '2.0',
               id,
               result: {
-                content: [{ type: 'text', text: JSON.stringify(output ?? { ok: true }, null, 2) }],
+                content: [{ type: 'text', text: JSON.stringify(payloadOut, null, 2) }],
+                structuredContent,
                 isError: false,
               },
             };
@@ -151,6 +169,23 @@ export function createMcpServer(opts = {}) {
               jsonrpc: '2.0',
               id,
               result: { contents: [{ uri, mimeType: 'application/json', text }] },
+            };
+          }
+          const widgetHtml = renderMcpAppWidget(uri);
+          if (widgetHtml) {
+            return {
+              jsonrpc: '2.0',
+              id,
+              result: {
+                contents: [
+                  {
+                    uri,
+                    mimeType: MCP_APP_MIME_TYPE,
+                    text: widgetHtml,
+                    _meta: { ui: { prefersBorder: true } },
+                  },
+                ],
+              },
             };
           }
           return {

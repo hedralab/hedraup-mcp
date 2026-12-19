@@ -1,4 +1,5 @@
 // Danh mục 39 Local Stdio MCP Tools ánh xạ 1:1 với 40 Remote MCP Tools & Hedra Up Public REST API v1 (https://api.hedraup.com/v1/openapi.json).
+import { MCP_TOOL_UI_META } from './apps-ui.mjs';
 
 export const MCP_TOOLS = [
   {
@@ -166,6 +167,7 @@ export const MCP_TOOLS = [
     description:
       'List posts in Hedra Up filtered by status (`draft`, `scheduled`, `publishing`, `published`, `failed`, `cancelled`), channel, external_id, or date range.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: MCP_TOOL_UI_META.hedraup_list_posts,
     inputSchema: {
       type: 'object',
       properties: {
@@ -184,6 +186,7 @@ export const MCP_TOOLS = [
     name: 'hedraup_get_post',
     description: 'Get full details of a post by UUID, including per-channel delivery status, published permalink, or platform error code.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: MCP_TOOL_UI_META.hedraup_get_post,
     inputSchema: {
       type: 'object',
       properties: {
@@ -228,6 +231,7 @@ export const MCP_TOOLS = [
     description:
       'List customer conversations from Hedra Up Unified Inbox (Facebook Messenger, Instagram Direct, WhatsApp Business). Filter by `needs_human: true` to triage threads waiting for staff.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: MCP_TOOL_UI_META.hedraup_list_inbox_conversations,
     inputSchema: {
       type: 'object',
       properties: {
@@ -334,6 +338,7 @@ export const MCP_TOOLS = [
     name: 'hedraup_list_ai_drafts',
     description: 'List AI customer-care draft replies waiting for human approval across channels.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: MCP_TOOL_UI_META.hedraup_list_ai_drafts,
     inputSchema: {
       type: 'object',
       properties: {
@@ -440,6 +445,7 @@ export const MCP_TOOLS = [
     description:
       'Read synced channel-level KPIs (followers/subscribers, total views, interactions, engagement rate, engagement mix) across TikTok, YouTube (incl. yt-analytics.readonly), Facebook Page, Instagram, Threads, Pinterest, Bluesky, Telegram, and LINE OA. Accepts `analytics:read`, `posts:read`, or `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: MCP_TOOL_UI_META.hedraup_get_channel_analytics,
     inputSchema: {
       type: 'object',
       properties: {
@@ -455,6 +461,7 @@ export const MCP_TOOLS = [
     description:
       'List synced per-video / per-post performance metrics (views, likes, comments, shares, saves, 3s views, avg_watch_time_ms from YouTube Analytics / IG Reels / FB Video / Pinterest, LINE OA broadcast impressions, engagement_rate_pct, caption, published_at). Accepts `analytics:read`, `posts:read`, or `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    _meta: MCP_TOOL_UI_META.hedraup_list_post_analytics,
     inputSchema: {
       type: 'object',
       properties: {

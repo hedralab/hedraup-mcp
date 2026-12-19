@@ -38,7 +38,15 @@ test('MCP initialize, tools/list (39 tools), resources/list và prompts/get chu�
   }
 
   const resList = await server.handleMessage({ jsonrpc: '2.0', id: 3, method: 'resources/list' });
-  assert.equal(resList.result.resources.length, 2);
+  assert.equal(resList.result.resources.length, 5);
+  const uiRead = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 31,
+    method: 'resources/read',
+    params: { uri: 'ui://hedraup/calendar.html' },
+  });
+  assert.equal(uiRead.result.contents[0].mimeType, 'text/html;profile=mcp-app');
+  assert.match(uiRead.result.contents[0].text, /window\.openai/);
 
   const promptRes = await server.handleMessage({
     jsonrpc: '2.0',
@@ -94,6 +102,7 @@ test('Thực thi các MCP tools ánh xạ chuẩn REST API v1, Idempotency-Key v
   });
   assert.equal(ch.result.isError, false);
   assert.match(ch.result.content[0].text, /"platform": "tiktok"/);
+  assert.equal(ch.result.structuredContent.data[0].platform, 'tiktok');
   assert.equal(calls[0].headers.authorization, 'Bearer hu_live_demo123');
 
   const post = await server.handleMessage({
