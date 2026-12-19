@@ -502,22 +502,24 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_manage_tiktok_video_comments',
     description:
-      'List, create, reply, hide/unhide, pin/unpin, like/unlike, or delete comments on ANY owned TikTok video by channel_id + video_id (works on native TikTok videos without a Hedra Up target_id).',
+      'List, create, reply, hide/unhide, pin/unpin, like/unlike, delete comments on ANY owned TikTok video by channel_id + video_id, or trigger on-demand TikTok AI comment auto-reply scan (action: "scan_ai").',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         channel_id: { type: 'string' },
         video_id: { type: 'string' },
-        action: { type: 'string', enum: ['list', 'create', 'reply', 'moderate', 'delete'] },
+        action: { type: 'string', enum: ['list', 'create', 'reply', 'moderate', 'delete', 'scan_ai'] },
         text: { type: 'string' },
         comment_id: { type: 'string' },
         hidden: { type: 'boolean' },
         pinned: { type: 'boolean' },
         liked: { type: 'boolean' },
         max_count: { type: 'integer', minimum: 1, maximum: 100 },
+        max_videos: { type: 'integer', minimum: 1, maximum: 20 },
+        max_replies: { type: 'integer', minimum: 1, maximum: 25 },
       },
-      required: ['channel_id', 'video_id', 'action'],
+      required: ['channel_id', 'action'],
       additionalProperties: false,
     },
   },
@@ -640,16 +642,16 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_publish_seo_article',
     description:
-      'Publish an SEO blog or creator article across Shopify Blog, WordPress/WooCommerce, Dev.to, and/or Hashnode with canonical_url and automatic IndexNow instant indexing ($0).',
+      'Publish an SEO blog or creator article across Shopify Blog, WordPress/WooCommerce, Ghost, Dev.to, and/or Hashnode with canonical_url and automatic IndexNow instant indexing ($0).',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         targets: {
           type: 'array',
-          items: { type: 'string', enum: ['shopify', 'wordpress', 'devto', 'hashnode'] },
+          items: { type: 'string', enum: ['shopify', 'wordpress', 'ghost', 'devto', 'hashnode'] },
           minItems: 1,
-          maxItems: 4,
+          maxItems: 5,
         },
         shopify_channel_id: { type: 'string' },
         woocommerce_channel_id: { type: 'string' },
@@ -971,6 +973,14 @@ export async function executeMcpTool(name, args = {}, client) {
 
     case 'hedraup_manage_tiktok_video_comments': {
       const chId = encodeURIComponent(args.channel_id);
+      if (args.action === 'scan_ai') {
+        return client.request('POST', `/channels/${chId}/ai/scan-comments`, {
+          body: {
+            ...(typeof args.max_videos === 'number' ? { max_videos: args.max_videos } : {}),
+            ...(typeof args.max_replies === 'number' ? { max_replies: args.max_replies } : {}),
+          },
+        });
+      }
       if (args.action === 'list') {
         return client.request('GET', `/channels/${chId}/tiktok/comments`, {
           query: { video_id: args.video_id, max_count: args.max_count },
