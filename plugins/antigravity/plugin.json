@@ -7,7 +7,7 @@
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "List my connected Hedra Up social channels and show upcoming scheduled posts",
-    "Show 7-day watch-time, retention, and top videos across my TikTok and YouTube channels",
+    "Show 7-day watch-time, retention, and top videos across my TikTok and Facebook channels",
     "Triage unread Unified Inbox conversations and pending AI customer-care drafts"
   ],
   "author": {
@@ -21,7 +21,6 @@
   "keywords": [
     "social-media",
     "tiktok",
-    "youtube",
     "linkedin",
     "scheduler",
     "analytics",
