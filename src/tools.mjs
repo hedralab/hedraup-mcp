@@ -198,7 +198,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'hedraup_update_post',
-    description: 'Reschedule a pending post (>10 mins before publish), update its caption/metadata, or pause/unpause it (`scheduled_paused`).',
+    description: 'Reschedule a pending post (>10 mins before publish), update its caption/metadata, or pause/unpause it (`scheduled_paused`). YouTube posts cannot be scheduled here; use the web app.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
