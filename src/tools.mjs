@@ -372,8 +372,13 @@ export const MCP_TOOLS = [
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'import', 'set_stock', 'delete'],
-          description: 'Catalog operation to run.',
+          enum: ['list', 'import', 'set_stock', 'delete', 'sync_store', 'list_leads', 'list_appointments'],
+          description: 'Catalog / AI Care operation to run.',
+        },
+        platform: {
+          type: 'string',
+          enum: ['sapo', 'haravan'],
+          description: 'POS platform when action="sync_store".',
         },
         channel_id: {
           type: 'string',
@@ -934,6 +939,22 @@ export async function executeMcpTool(name, args = {}, client) {
       if (args.action === 'list') {
         if (!args.channel_id) throw new Error('channel_id is required when action="list"');
         return client.request('GET', `/channels/${encodeURIComponent(args.channel_id)}/ai/products`);
+      }
+      if (args.action === 'list_leads') {
+        if (!args.channel_id) throw new Error('channel_id is required when action="list_leads"');
+        return client.request('GET', `/channels/${encodeURIComponent(args.channel_id)}/ai/leads`);
+      }
+      if (args.action === 'list_appointments') {
+        if (!args.channel_id) throw new Error('channel_id is required when action="list_appointments"');
+        return client.request('GET', `/channels/${encodeURIComponent(args.channel_id)}/ai/appointments`);
+      }
+      if (args.action === 'sync_store') {
+        if (!args.channel_id || !args.platform) {
+          throw new Error('channel_id and platform ("sapo" | "haravan") are required when action="sync_store"');
+        }
+        return client.request('POST', `/channels/${encodeURIComponent(args.channel_id)}/ai/sync-store`, {
+          body: { platform: String(args.platform) },
+        });
       }
       if (args.action === 'import') {
         if (!args.channel_id) throw new Error('channel_id is required when action="import"');
