@@ -262,7 +262,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_send_inbox_reply',
     description:
-      'Send a reply message to a customer in Unified Inbox (within platform 24h messaging window). Automatically activates human takeover so AI pauses on that thread. Requires scope `inbox:write`.',
+      'Send a reply message to a customer in Unified Inbox (within platform 24h messaging window). Automatically activates human takeover so AI pauses on that thread. Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+). Requires scope `inbox:write`.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -305,7 +305,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'hedraup_reply_post_comment',
-    description: 'Post a top-level comment or reply to a customer comment (`reply_to`) on a published post target. Requires scope `comments:write`.',
+    description: 'Post a top-level comment or reply to a customer comment (`reply_to`) on a published post target. Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+). Requires scope `comments:write`.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -350,7 +350,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'hedraup_approve_ai_draft',
-    description: 'Approve and send a queued AI draft reply to the customer (as-is, or with edited `text`). Each draft can only be sent once.',
+    description: 'Approve and send a queued AI draft reply to the customer (as-is, or with edited `text`). Each draft can only be sent once. Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+).',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -365,16 +365,20 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_manage_ai_products',
     description:
-      'List, bulk-import, toggle stock status, or delete products in a channel’s grounded AI Assistant catalog (up to 500 items per import).',
+      'List, bulk-import, toggle stock status, or delete products in a channel’s grounded AI Assistant catalog (up to 500 items per import). Automated `sync_store` requires Pro+; `scan_comments` backfill supports 7 days on Pro and 30 days on Business/Agency.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'import', 'set_stock', 'delete', 'sync_store', 'list_leads', 'list_appointments'],
-          description: 'Catalog / AI Care operation to run.',
+          enum: ['list', 'import', 'set_stock', 'delete', 'sync_store', 'list_leads', 'list_appointments', 'scan_comments'],
+          description: 'Catalog / AI Care operation to run (scan_comments runs 1–30d scan or drip-feed backfill on TikTok Business & Facebook Page).',
         },
+        lookback_days: { type: 'integer', minimum: 1, maximum: 30 },
+        max_videos: { type: 'integer', minimum: 1, maximum: 20 },
+        max_replies: { type: 'integer', minimum: 1, maximum: 25 },
+        stop_backfill: { type: 'boolean' },
         platform: {
           type: 'string',
           enum: ['sapo', 'haravan'],
@@ -514,7 +518,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_manage_tiktok_video_comments',
     description:
-      'List, create, reply, hide/unhide, pin/unpin, like/unlike, delete comments on ANY owned TikTok video by channel_id + video_id, or trigger on-demand TikTok AI comment auto-reply scan (action: "scan_ai").',
+      'List, create, reply, hide/unhide, pin/unpin, like/unlike, delete comments on ANY owned TikTok video by channel_id + video_id, or trigger on-demand TikTok AI comment auto-reply scan (action: "scan_ai"; 2–7d backfill requires Pro, up to 30d requires Business/Agency). Free plan shares a 50 replies/month API/MCP care quota for create/reply.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -530,6 +534,8 @@ export const MCP_TOOLS = [
         max_count: { type: 'integer', minimum: 1, maximum: 100 },
         max_videos: { type: 'integer', minimum: 1, maximum: 20 },
         max_replies: { type: 'integer', minimum: 1, maximum: 25 },
+        lookback_days: { type: 'integer', minimum: 1, maximum: 30 },
+        stop_backfill: { type: 'boolean' },
       },
       required: ['channel_id', 'action'],
       additionalProperties: false,
@@ -956,6 +962,17 @@ export async function executeMcpTool(name, args = {}, client) {
           body: { platform: String(args.platform) },
         });
       }
+      if (args.action === 'scan_comments') {
+        if (!args.channel_id) throw new Error('channel_id is required when action="scan_comments"');
+        return client.request('POST', `/channels/${encodeURIComponent(args.channel_id)}/ai/scan-comments`, {
+          body: {
+            ...(typeof args.lookback_days === 'number' ? { lookback_days: args.lookback_days } : {}),
+            ...(typeof args.max_videos === 'number' ? { max_videos: args.max_videos } : {}),
+            ...(typeof args.max_replies === 'number' ? { max_replies: args.max_replies } : {}),
+            ...(typeof args.stop_backfill === 'boolean' ? { stop_backfill: args.stop_backfill } : {}),
+          },
+        });
+      }
       if (args.action === 'import') {
         if (!args.channel_id) throw new Error('channel_id is required when action="import"');
         if (!Array.isArray(args.products) || args.products.length === 0) {
@@ -1006,6 +1023,8 @@ export async function executeMcpTool(name, args = {}, client) {
           body: {
             ...(typeof args.max_videos === 'number' ? { max_videos: args.max_videos } : {}),
             ...(typeof args.max_replies === 'number' ? { max_replies: args.max_replies } : {}),
+            ...(typeof args.lookback_days === 'number' ? { lookback_days: args.lookback_days } : {}),
+            ...(typeof args.stop_backfill === 'boolean' ? { stop_backfill: args.stop_backfill } : {}),
           },
         });
       }
