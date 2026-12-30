@@ -381,8 +381,8 @@ export const MCP_TOOLS = [
         stop_backfill: { type: 'boolean' },
         platform: {
           type: 'string',
-          enum: ['sapo', 'haravan'],
-          description: 'POS platform when action="sync_store".',
+          enum: ['sapo', 'haravan', 'tiktok_shop'],
+          description: 'Store or POS platform when action="sync_store" ("tiktok_shop", "sapo", or "haravan").',
         },
         channel_id: {
           type: 'string',
@@ -956,7 +956,7 @@ export async function executeMcpTool(name, args = {}, client) {
       }
       if (args.action === 'sync_store') {
         if (!args.channel_id || !args.platform) {
-          throw new Error('channel_id and platform ("sapo" | "haravan") are required when action="sync_store"');
+          throw new Error('channel_id and platform ("tiktok_shop" | "sapo" | "haravan") are required when action="sync_store"');
         }
         return client.request('POST', `/channels/${encodeURIComponent(args.channel_id)}/ai/sync-store`, {
           body: { platform: String(args.platform) },
