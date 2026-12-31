@@ -5,7 +5,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_list_channels',
     description:
-      'List all social, messaging, commerce, and blog channels connected to the Hedra Up workspace (TikTok, TikTok Shop, YouTube, Instagram, Facebook Page, Threads, Pinterest, LinkedIn, X, Reddit, Telegram, Bluesky, Discord, WhatsApp Business, Zalo OA, Shopee, Lazada, Google Business, WordPress, Shopify, WooCommerce) with their UUIDs, avatars, profile_checked_at, and connection status. Requires scope `channels:read`.',
+      'List all social, messaging, and commerce channels connected to the Hedra Up workspace (TikTok, TikTok Shop, Instagram, Facebook Page, Threads, WhatsApp Business, LinkedIn, Zalo OA, LINE OA, Telegram, Bluesky, Discord, Pinterest, Shopee, Lazada, Google Business, Shopify, WooCommerce) with their UUIDs, avatars, profile_checked_at, and connection status. Requires scope `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -62,7 +62,7 @@ export const MCP_TOOLS = [
         },
         body: {
           type: 'string',
-          description: 'Post caption / text (up to 10,000 characters). For YouTube & Zalo OA, line 1 acts as the default title.',
+          description: 'Post caption / text (up to 10,000 characters). For Zalo OA, line 1 acts as the default title (YouTube is excluded from direct API/MCP scheduling per Section III.I.15; stage via mode="draft" + target_hint for web scheduling).',
         },
         mode: {
           type: 'string',
@@ -229,7 +229,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_list_inbox_conversations',
     description:
-      'List customer conversations from Hedra Up Unified Inbox (Facebook Messenger, Instagram Direct, WhatsApp Business). Filter by `needs_human: true` to triage threads waiting for staff.',
+      'List customer conversations from Hedra Up Unified Inbox (Facebook Messenger, WhatsApp Business Coexistence, and Instagram when DM scope is enabled). Filter by `needs_human: true` to triage threads waiting for staff.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     _meta: MCP_TOOL_UI_META.hedraup_list_inbox_conversations,
     inputSchema: {
@@ -262,16 +262,32 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_send_inbox_reply',
     description:
-      'Send a reply message to a customer in Unified Inbox (within platform 24h messaging window). Automatically activates human takeover so AI pauses on that thread. Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+). Requires scope `inbox:write`.',
+      'Send a text reply, HTTPS `image_url` attachment (Messenger, WhatsApp, Instagram within 24h), or approved WhatsApp `template_name` (works outside the 24h window) to a customer conversation. Also supports WhatsApp Business template management/proactive send via `whatsapp_action` (`list_templates`, `create_template`, `delete_template`, `send_template`) with `channel_id`. Automatically activates human takeover so AI pauses on that thread. Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+). Requires scope `inbox:write` (or `inbox:read` for `list_templates`).',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
-        conversation_id: { type: 'string', description: 'Inbox conversation UUID.' },
-        text: { type: 'string', description: 'Message text (1..2000 characters).' },
+        conversation_id: { type: 'string', description: 'Inbox conversation UUID (required for conversation replies).' },
+        text: { type: 'string', description: 'Message text (1..2000 characters) or optional preview text for WhatsApp template sends.' },
+        image_url: { type: 'string', description: 'Public HTTPS image URL to send inside the 24h messaging window (Messenger, WhatsApp, Instagram).' },
+        template_name: { type: 'string', description: 'Approved WhatsApp Message Template name (works outside the 24h window).' },
+        template_language: { type: 'string', description: 'WhatsApp template language code (default "vi").' },
+        template_params: { type: 'array', items: { type: 'string' }, description: 'Positional BODY parameters ({{1}}, {{2}}, ...) for WhatsApp template.' },
+        whatsapp_action: {
+          type: 'string',
+          enum: ['list_templates', 'create_template', 'delete_template', 'send_template'],
+          description: 'Optional WABA template action on `channel_id`: list_templates, create_template, delete_template, or send_template.',
+        },
+        channel_id: { type: 'string', description: 'WhatsApp channel UUID (required when `whatsapp_action` is set).' },
+        recipient_phone: { type: 'string', description: 'Recipient phone with country code (e.g. 84987654321) for `send_template`.' },
+        contact_name: { type: 'string', description: 'Optional contact name when calling `send_template`.' },
+        template_status: { type: 'string', enum: ['APPROVED', 'PENDING', 'REJECTED'], description: 'Optional status filter for `list_templates`.' },
+        template_category: { type: 'string', enum: ['UTILITY', 'MARKETING'], description: 'Template category for `create_template`.' },
+        template_header: { type: 'string', description: 'Optional header text (<=60 chars) for `create_template`.' },
+        template_body: { type: 'string', description: 'Template body text (<=1024 chars) for `create_template`.' },
+        template_footer: { type: 'string', description: 'Optional footer text (<=60 chars) for `create_template`.' },
         idempotency_key: { type: 'string' },
       },
-      required: ['conversation_id', 'text'],
       additionalProperties: false,
     },
   },
@@ -305,14 +321,15 @@ export const MCP_TOOLS = [
   },
   {
     name: 'hedraup_reply_post_comment',
-    description: 'Post a top-level comment or reply to a customer comment (`reply_to`) on a published post target. Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+). Requires scope `comments:write`.',
+    description: 'Post a top-level comment, reply publicly to a customer comment (`reply_to`), or send a Meta Private Reply DM (`private_reply: true` + `reply_to` on Facebook Page within 7 days). Free plan shares a 50 replies/month API/MCP care quota (unlimited on Creator+). Requires scope `comments:write`.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         target_id: { type: 'string', description: 'Published post_target UUID.' },
-        text: { type: 'string', description: 'Comment reply text.' },
-        reply_to: { type: 'string', description: 'Optional platform comment ID to reply to.' },
+        text: { type: 'string', description: 'Comment reply or Private Reply DM text.' },
+        reply_to: { type: 'string', description: 'Optional platform comment ID to reply to (required when `private_reply` is true).' },
+        private_reply: { type: 'boolean', description: 'Set true (with `reply_to`) to send a Meta Private Reply DM into Facebook Messenger Inbox from that comment (within 7 days, max 1 per comment) instead of a public comment.' },
         idempotency_key: { type: 'string' },
       },
       required: ['target_id', 'text'],
@@ -321,7 +338,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'hedraup_moderate_comment',
-    description: 'Hide, unhide, delete, pin/unpin, or like/unlike a comment on a TikTok Business, Facebook Page, Instagram, or Threads post target. Requires scope `comments:write`.',
+    description: 'Hide, unhide, delete, pin/unpin, or like/unlike a comment on a TikTok Business, Facebook Page, Instagram, or Threads post target (`like` works on Facebook Page & TikTok Business; `pin`/`unpin`/`unlike` work on TikTok Business). Requires scope `comments:write`.',
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -452,13 +469,13 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_get_channel_analytics',
     description:
-      'Read synced channel-level KPIs (followers/subscribers, total views, interactions, engagement rate, engagement mix) across TikTok, YouTube (incl. yt-analytics.readonly), Facebook Page, Instagram, Threads, Pinterest, Bluesky, Telegram, and LINE OA. Accepts `analytics:read`, `posts:read`, or `channels:read`.',
+      'Read synced channel-level KPIs (followers/subscribers, total views, interactions, engagement rate, engagement mix) across TikTok, Facebook Page, Instagram, Threads, Pinterest, Bluesky, Telegram, and LINE OA. Accepts `analytics:read`, `posts:read`, or `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     _meta: MCP_TOOL_UI_META.hedraup_get_channel_analytics,
     inputSchema: {
       type: 'object',
       properties: {
-        platform: { type: 'string', description: 'Optional platform filter (e.g. "tiktok", "youtube").' },
+        platform: { type: 'string', description: 'Optional platform filter (e.g. "tiktok", "facebook_page", "instagram").' },
         channel_id: { type: 'string', description: 'Optional channel UUID filter.' },
         days: { type: 'integer', minimum: 7, maximum: 365 },
       },
@@ -468,7 +485,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_list_post_analytics',
     description:
-      'List synced per-video / per-post performance metrics (views, likes, comments, shares, saves, 3s views, avg_watch_time_ms from YouTube Analytics / IG Reels / FB Video / Pinterest, LINE OA broadcast impressions, engagement_rate_pct, caption, published_at). Accepts `analytics:read`, `posts:read`, or `channels:read`.',
+      'List synced per-video / per-post performance metrics (views, likes, comments, shares, saves, 3s views, avg_watch_time_ms from IG Reels / FB Video / Pinterest, LINE OA broadcast impressions, engagement_rate_pct, caption, published_at). Accepts `analytics:read`, `posts:read`, or `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     _meta: MCP_TOOL_UI_META.hedraup_list_post_analytics,
     inputSchema: {
@@ -736,7 +753,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_get_channel_profile',
     description:
-      'Read editable profile metadata for a connected channel (YouTube: description, keywords, country, defaultLanguage, unsubscribedTrailer, bannerExternalUrl; Facebook Page: about, description, website, phone, emails). Requires scope `channels:read`.',
+      'Read editable profile metadata for a connected channel (Facebook Page: about, description, website, phone, emails). Requires scope `channels:read`.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -750,17 +767,13 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_update_channel_profile',
     description:
-      'Update editable profile fields on a connected YouTube channel or Facebook Page (only changed fields are sent). Requires scope `channels:write`.',
+      'Update editable profile fields on a connected Facebook Page (only changed fields are sent). Requires scope `channels:write`.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         channel_id: { type: 'string', description: 'UUID of the connected channel.' },
-        description: { type: 'string', description: 'Channel/Page description.' },
-        keywords: { type: 'string', description: 'YouTube channel keywords.' },
-        country: { type: 'string', description: 'YouTube 2-letter country code (e.g. VN, US).' },
-        defaultLanguage: { type: 'string', description: 'YouTube default language code (e.g. vi, en).' },
-        unsubscribedTrailer: { type: 'string', description: 'YouTube video ID for unsubscribed trailer.' },
+        description: { type: 'string', description: 'Facebook Page description.' },
         about: { type: 'string', description: 'Facebook Page short about (max 100 chars).' },
         website: { type: 'string', description: 'Facebook Page website URL.' },
         phone: { type: 'string', description: 'Facebook Page phone number.' },
@@ -903,11 +916,58 @@ export async function executeMcpTool(name, args = {}, client) {
       return { conversation, messages };
     }
 
-    case 'hedraup_send_inbox_reply':
+    case 'hedraup_send_inbox_reply': {
+      if (args.whatsapp_action) {
+        if (!args.channel_id) throw new Error('channel_id is required when whatsapp_action is set');
+        const chId = encodeURIComponent(String(args.channel_id));
+        if (args.whatsapp_action === 'list_templates') {
+          return client.request('GET', `/channels/${chId}/whatsapp/templates`, {
+            query: args.template_status ? { status: args.template_status } : undefined,
+          });
+        }
+        if (args.whatsapp_action === 'create_template') {
+          return client.request('POST', `/channels/${chId}/whatsapp/templates`, {
+            idempotencyKey: args.idempotency_key,
+            body: {
+              name: args.template_name,
+              category: args.template_category || 'UTILITY',
+              language: args.template_language || 'vi',
+              ...(args.template_header ? { header_text: args.template_header } : {}),
+              body_text: args.template_body,
+              ...(args.template_footer ? { footer_text: args.template_footer } : {}),
+            },
+          });
+        }
+        if (args.whatsapp_action === 'delete_template') {
+          return client.request('DELETE', `/channels/${chId}/whatsapp/templates/${encodeURIComponent(String(args.template_name || ''))}`);
+        }
+        if (args.whatsapp_action === 'send_template') {
+          return client.request('POST', `/channels/${chId}/whatsapp/templates/send`, {
+            idempotencyKey: args.idempotency_key,
+            body: {
+              recipient_phone: args.recipient_phone,
+              ...(args.contact_name ? { contact_name: args.contact_name } : {}),
+              template_name: args.template_name,
+              language_code: args.template_language || 'vi',
+              ...(Array.isArray(args.template_params) ? { body_params: args.template_params } : {}),
+              ...(args.text ? { preview_text: args.text } : {}),
+            },
+          });
+        }
+        throw new Error(`Unsupported whatsapp_action: ${String(args.whatsapp_action)}`);
+      }
+      if (!args.conversation_id) throw new Error('conversation_id is required when whatsapp_action is not set');
       return client.request('POST', `/inbox/conversations/${encodeURIComponent(args.conversation_id)}/messages`, {
         idempotencyKey: args.idempotency_key,
-        body: { text: args.text },
+        body: {
+          ...(args.text ? { text: args.text } : {}),
+          ...(args.image_url ? { image_url: args.image_url } : {}),
+          ...(args.template_name ? { template_name: args.template_name } : {}),
+          ...(args.template_language ? { template_language: args.template_language } : {}),
+          ...(Array.isArray(args.template_params) ? { template_params: args.template_params } : {}),
+        },
       });
+    }
 
     case 'hedraup_update_inbox_conversation': {
       const { conversation_id, ...body } = args;

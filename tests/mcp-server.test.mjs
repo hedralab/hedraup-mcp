@@ -245,3 +245,41 @@ test('stdio framing hỗ trợ cả Content-Length header lẫn tiến trình CL
   assert.equal(parsed.id, 1);
   assert.equal(parsed.result.serverInfo.name, '@hedralab/mcp-server');
 });
+
+test('hedraup_send_inbox_reply hỗ trợ image_url & whatsapp_action; hedraup_reply_post_comment truyền private_reply', async () => {
+  /** @type {{ url: string, method: string, body?: any }[]} */
+  const calls = [];
+  const mockFetch = async (url, init = {}) => {
+    calls.push({
+      url: String(url),
+      method: init.method || 'GET',
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+    });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  const server = createMcpServer({ apiKey: 'hu_live_demo123', fetch: mockFetch });
+
+  const r1 = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 21,
+    method: 'tools/call',
+    params: {
+      name: 'hedraup_send_inbox_reply',
+      arguments: { whatsapp_action: 'list_templates', channel_id: 'ch-wa', template_status: 'APPROVED' },
+    },
+  });
+  assert.equal(r1.result.isError, false);
+  assert.match(calls[0].url, /\/channels\/ch-wa\/whatsapp\/templates\?status=APPROVED$/);
+
+  const r2 = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 22,
+    method: 'tools/call',
+    params: {
+      name: 'hedraup_reply_post_comment',
+      arguments: { target_id: 'tgt-1', reply_to: 'cmt-1', text: 'Inbox ạ', private_reply: true },
+    },
+  });
+  assert.equal(r2.result.isError, false);
+  assert.equal(calls[1].body.private_reply, true);
+});

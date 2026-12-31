@@ -40,7 +40,7 @@ export const MCP_PROMPTS = [
   },
   {
     name: 'schedule-multi-channel-video',
-    description: 'Upload a local video file 1:1 without recompression and schedule it to connected TikTok and YouTube channels.',
+    description: 'Upload a local video file 1:1 without recompression and schedule it to connected TikTok, Instagram Reels, and Threads channels.',
     arguments: [
       { name: 'file_path', description: 'Local path to the video file', required: true },
       { name: 'scheduled_at', description: 'ISO-8601 publish time', required: true },
