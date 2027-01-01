@@ -383,7 +383,7 @@ export const MCP_TOOLS = [
     name: 'hedraup_manage_ai_products',
     description:
       'List, bulk-import, toggle stock status, or delete products in a channel’s grounded AI Assistant catalog (up to 500 items per import). Automated `sync_store` requires Pro+; `scan_comments` backfill supports 7 days on Pro and 30 days on Business/Agency.',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -536,7 +536,7 @@ export const MCP_TOOLS = [
     name: 'hedraup_manage_tiktok_video_comments',
     description:
       'List, create, reply, hide/unhide, pin/unpin, like/unlike, delete comments on ANY owned TikTok video by channel_id + video_id, or trigger on-demand TikTok AI comment auto-reply scan (action: "scan_ai"; 2–7d backfill requires Pro, up to 30d requires Business/Agency). Free plan shares a 50 replies/month API/MCP care quota for create/reply.',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -578,7 +578,7 @@ export const MCP_TOOLS = [
     name: 'hedraup_manage_tiktok_spark_ads',
     description:
       'Check Spark Ads status, toggle ad-promotable setting, generate auth code, or revoke authorization for an owned TikTok video.',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -708,7 +708,7 @@ export const MCP_TOOLS = [
   {
     name: 'hedraup_manage_reddit_and_byok_x',
     description:
-      'Submit a Subreddit post, monitor Reddit brand mentions, or publish a post/thread reply via customer BYOK X OAuth 2.0 credentials ($0 server cost).',
+      'Submit a text or link post to a Subreddit, search recent public Reddit mentions for a brand or keyword, or publish a post/thread reply on X using customer-supplied BYOK X OAuth 2.0 credentials. Use when publishing to Reddit or X, or monitoring Reddit brand mentions.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
